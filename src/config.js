@@ -1,6 +1,6 @@
 // Dados da barbearia. Troque pelos de verdade.
 export const BARBEARIA = {
-  nome: 'Barbearia',
+  nome: 'Gênesis Barbearia',
   nomeDono: 'meu pai',
   // Só números, com 55 + DDD. Ex.: '5511999998888'
   whatsapp: '5511999999999',

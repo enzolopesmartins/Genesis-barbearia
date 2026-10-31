@@ -1,4 +1,4 @@
-# Site de agendamento da barbearia
+# Site de agendamento da Gênesis Barbearia
 
 Site com área do cliente (agendar, ver, remarcar e cancelar) e painel do dono, feito com
 HTML, CSS e JavaScript (Vite) e Firebase. Segue o "Guia completo: site de agendamento para
@@ -13,6 +13,15 @@ barbearia (Firebase)".
   O valor fica em `src/config.js` (`ANTECEDENCIA_MIN`) **e** em `firestore.rules`
   (`antecedenciaOk`). Se mudar, mude nos dois.
 - Cancelamento livre até a hora marcada.
+
+## Telas
+
+**Cliente:** entrar / criar conta, início com meus agendamentos, novo agendamento,
+remarcar, cancelar, perfil e política de privacidade.
+
+**Painel do dono** (`/painel`, só para quem está na coleção `donos`): agenda do dia e da
+semana em tempo real com Concluído / Faltou / Remarcar / Cancelar / WhatsApp do cliente,
+cadastro de serviços, horário de trabalho, horários extras e folgas.
 
 ## Rodar no computador
 
@@ -36,7 +45,12 @@ do `firebaseConfig`.
 | `src/dados.js` | Escolhe entre Firebase e modo demonstração |
 | `src/dados-demo.js` | Dados de demonstração (localStorage) |
 | `src/dados-firebase.js` | Acesso ao Firebase (Auth + Firestore) |
-| `src/main.js` | Telas e rotas |
+| `src/main.js` | Rotas: decide entre área do cliente e painel |
+| `src/cliente.js` | Telas do cliente: login, início, novo agendamento, remarcar, perfil, privacidade |
+| `src/painel.js` | Painel do dono: agenda (dia/semana), serviços, horários, extras e folgas |
+| `src/seletor.js` | Escolha de dia e horário (usado no agendar e no remarcar) |
+| `src/ui.js` | Utilidades de tela (formatação, WhatsApp, avisos) |
+| `public/` | Ícone e manifesto (adicionar à tela inicial do celular) |
 | `firestore.rules` | Regras de segurança do Firestore |
 
 ## Histórico
