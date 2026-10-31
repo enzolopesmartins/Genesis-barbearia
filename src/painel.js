@@ -52,6 +52,7 @@ export function telaAgenda() {
     <div class="resumo-dia" id="resumo"></div>
     <label class="check"><input type="checkbox" id="ver-cancelados" ${vista.cancelados ? 'checked' : ''}> Mostrar cancelados</label>
     <div id="agenda"><p class="carregando">Carregando…</p></div>`;
+  primeirosPassos();
 
   app.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
     vista.dia = somarDias(vista.dia, Number(b.dataset.mover) * (vista.modo === 'dia' ? 1 : 7));
@@ -113,6 +114,29 @@ export function telaAgenda() {
   aoSairDaTela(parar);
 }
 telaAgenda.recarregar = () => ir('#/painel');
+
+// Enquanto faltar serviço ou horário de trabalho, o cliente não consegue marcar: avisa no topo
+async function primeirosPassos() {
+  const [servicos, barbeiro] = await Promise.all([
+    dados.listarServicos().catch(() => null),
+    dados.getBarbeiro().catch(() => null),
+  ]);
+  if (!servicos || !barbeiro) return;
+  const faltaServico = !servicos.length;
+  const faltaHorario = !Object.keys(barbeiro.horarios ?? {}).length;
+  if (!faltaServico && !faltaHorario) return;
+  const abas = app.querySelector('.abas');
+  if (!abas) return; // já saiu da tela
+  abas.insertAdjacentHTML('afterend', `
+    <div class="aviso-amarelo">
+      <strong>Antes de abrir para os clientes:</strong>
+      <ul>
+        ${faltaServico ? '<li>Cadastre os serviços (nome, preço e duração). <a href="#/painel/servicos">Cadastrar serviços</a></li>' : ''}
+        ${faltaHorario ? '<li>Confira e salve o horário de trabalho. <a href="#/painel/horarios">Abrir horários</a></li>' : ''}
+      </ul>
+      Enquanto isso, os clientes não conseguem marcar pelo site.
+    </div>`);
+}
 
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -315,6 +339,9 @@ const DIAS = [['seg', 'Segunda'], ['ter', 'Terça'], ['qua', 'Quarta'], ['qui', 
 
 const ehMeiaHora = (hhmm) => /^\d{2}:(00|30)$/.test(hhmm);
 
+const EXPEDIENTE = [{ inicio: '09:00', fim: '12:00' }, { inicio: '14:00', fim: '18:00' }];
+const HORARIO_PADRAO = { seg: EXPEDIENTE, ter: EXPEDIENTE, qua: EXPEDIENTE, qui: EXPEDIENTE, sex: EXPEDIENTE, sab: EXPEDIENTE };
+
 export async function telaHorarios() {
   app.innerHTML = `
     ${abas('#/painel/horarios')}
@@ -373,10 +400,14 @@ async function semana() {
     form.innerHTML = '<p class="erro">Não foi possível carregar o horário de trabalho.</p>';
     return;
   }
+  // Primeira vez: já vem preenchido com o horário combinado, é só conferir e salvar
+  const primeiraVez = !Object.keys(barbeiro.horarios ?? {}).length;
+  const horarios = primeiraVez ? HORARIO_PADRAO : barbeiro.horarios;
   form.innerHTML = `
+    ${primeiraVez ? '<p class="aviso-amarelo">O horário de trabalho ainda não foi salvo. Confira os dias abaixo e clique em <strong>Salvar</strong>: só assim os clientes conseguem marcar.</p>' : ''}
     <div class="tabela-semana">
       ${DIAS.map(([k, nome]) => {
-        const p = barbeiro.horarios?.[k] ?? [];
+        const p = horarios[k] ?? [];
         const campo = (i, lado) => `<input type="time" step="1800" name="${k}-${i}-${lado}" value="${p[i]?.[lado] ?? ''}" aria-label="${nome} ${i + 1}º período ${lado}">`;
         return `
           <div class="linha-dia" data-dia="${k}">

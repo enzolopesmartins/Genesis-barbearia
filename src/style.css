@@ -368,3 +368,14 @@ body.modo-painel main { max-width: 960px; }
 .linha-dia .periodos span { display: flex; align-items: center; gap: 6px; }
 .linha-dia input[type=time] { padding: 8px 10px; width: 112px; }
 .linha-dia.folga .periodos { opacity: .4; }
+
+.aviso-amarelo {
+  background: #fef3c7;
+  color: #78350f;
+  border: 1px solid #fcd34d;
+  border-radius: var(--raio);
+  padding: 12px 16px;
+  margin: 0 0 16px;
+}
+.aviso-amarelo ul { margin: 6px 0; padding-left: 20px; }
+.aviso-amarelo a { color: #92400e; font-weight: 700; }
