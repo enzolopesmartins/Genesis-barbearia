@@ -95,7 +95,7 @@ async function rodape() {
     <div class="rodape-marca">${esc(BARBEARIA.nome)}</div>
     <div>${esc(BARBEARIA.endereco)}</div>
     ${horas ? `<div>${horas}</div>` : ''}
-    <div><a href="${linkWhats('Olá!')}" target="_blank" rel="noopener">WhatsApp</a> · <a href="#/privacidade">Política de privacidade</a></div>`;
+    <div><a href="${linkWhats('Olá!')}" target="_blank" rel="noopener">WhatsApp ${esc(BARBEARIA.telefone ?? '')}</a> · <a href="#/privacidade">Política de privacidade</a></div>`;
   el.innerHTML = linha('');
   const barbeiro = await dados.getBarbeiro().catch(() => null);
   const linhas = textoHorarios(barbeiro?.horarios).filter((l) => l.horas !== 'Fechado');

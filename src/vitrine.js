@@ -90,6 +90,7 @@ export async function telaVitrine(usuario) {
           <div class="botoes-info">
             <a class="btn contorno" href="${mapa}" target="_blank" rel="noopener">${icone('local')} Como chegar</a>
             <a class="btn contorno" href="${zap}" target="_blank" rel="noopener">${icone('conversa')} WhatsApp</a>
+            ${BARBEARIA.telefone ? `<a class="btn contorno" href="tel:+55${BARBEARIA.telefone.replace(/\D/g, '')}">${icone('telefone')} Ligar ${esc(BARBEARIA.telefone)}</a>` : ''}
             ${BARBEARIA.instagram ? `<a class="btn contorno" href="https://instagram.com/${encodeURIComponent(BARBEARIA.instagram)}" target="_blank" rel="noopener">${icone('instagram')} @${esc(BARBEARIA.instagram)}</a>` : ''}
           </div>
         </div>

@@ -1,11 +1,14 @@
 // Dados da barbearia. Troque pelos de verdade.
 export const BARBEARIA = {
   nome: 'Gênesis Barbearia',
-  nomeDono: 'meu pai',
-  // Só números, com 55 + DDD. Ex.: '5511999998888'
-  whatsapp: '5511999999999',
-  // TODO confirmar o bairro (Vila Mosconi ou Vila Santa Cecília)
-  endereco: 'Rua Fernando Avelino Andrade, 460 - Andradas/MG',
+  // Aparece no aviso das 3h30: "fale direto com ___"
+  nomeDono: 'a gente',
+  // Só números, com 55 + DDD, do jeito que o WhatsApp mostra o número
+  // (números antigos de MG aparecem sem o 9 da frente no WhatsApp)
+  whatsapp: '553597101617',
+  // Para mostrar e para o botão "Ligar"
+  telefone: '(35) 99710-1617',
+  endereco: 'Rua Fernando Avelino Andrade, 460 - Vila Mosconi, Andradas/MG - CEP 37795-000',
   cidade: 'Andradas/MG',
   // Só o nome do perfil, sem @. Vazio = não mostra.
   instagram: '',
