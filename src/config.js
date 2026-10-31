@@ -4,8 +4,9 @@ export const BARBEARIA = {
   nomeDono: 'meu pai',
   // Só números, com 55 + DDD. Ex.: '5511999998888'
   whatsapp: '5511999999999',
-  endereco: 'Rua Exemplo, 123 - Cidade',
-  cidade: '',
+  // TODO confirmar o bairro (Vila Mosconi ou Vila Santa Cecília)
+  endereco: 'Rua Fernando Avelino Andrade, 460 - Andradas/MG',
+  cidade: 'Andradas/MG',
   // Só o nome do perfil, sem @. Vazio = não mostra.
   instagram: '',
   desde: 2016,
