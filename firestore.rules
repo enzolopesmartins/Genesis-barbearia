@@ -1,0 +1,125 @@
+rules_version = '2';
+// Regras da seção 7 do guia, com a antecedência mínima trocada para 3h30.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function ehDono() {
+      return logado() &&
+        exists(/databases/$(database)/documents/donos/$(request.auth.uid));
+    }
+
+    // Cliente só agenda pelo site com pelo menos 3h30 (210 min) de antecedência.
+    // Mesmo valor de ANTECEDENCIA_MIN em src/config.js: mude nos dois lugares.
+    function antecedenciaOk(d) {
+      return d.inicio > request.time + duration.value(210, 'm');
+    }
+
+    // ID do slot: barbeiroId + '_' + inicio em milissegundos (UTC)
+    function slotPath(barbeiroId, inicio) {
+      return /databases/$(database)/documents/slots/$(barbeiroId + '_' + string(inicio.toMillis()));
+    }
+    function agendamentoPath(id) {
+      return /databases/$(database)/documents/agendamentos/$(id);
+    }
+
+    // Todos os blocos de 30 min do agendamento precisam existir ao fim do lote
+    function slotsCriados(d) {
+      return existsAfter(slotPath(d.barbeiroId, d.inicio))
+        && (d.duracaoMin < 60 || existsAfter(slotPath(d.barbeiroId, d.inicio + duration.value(30, 'm'))))
+        && (d.duracaoMin < 90 || existsAfter(slotPath(d.barbeiroId, d.inicio + duration.value(60, 'm'))));
+    }
+
+    // Nome, preço e duração têm de ser os do serviço que o dono cadastrou
+    function servicoConfere(d) {
+      let s = get(/databases/$(database)/documents/servicos/$(d.servicoId)).data;
+      return s.ativo == true
+        && d.servicoNome == s.nome
+        && d.preco == s.preco
+        && d.duracaoMin == s.duracaoMin;
+    }
+
+    // O slot precisa pertencer ao agendamento gravado no mesmo lote
+    function slotDoAgendamento(s) {
+      let ag = getAfter(agendamentoPath(s.agendamentoId)).data;
+      return ag.clienteUid == s.clienteUid
+        && ag.barbeiroId == s.barbeiroId
+        && ag.inicio <= s.inicio && s.inicio < ag.fim;
+    }
+
+    match /donos/{uid} {
+      allow read: if logado() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /usuarios/{uid} {
+      allow read, write: if logado() && request.auth.uid == uid;
+    }
+
+    // Serviços são públicos: o visitante vê preços antes de criar conta
+    match /servicos/{id} {
+      allow read: if true;
+      allow write: if ehDono()
+        && request.resource.data.duracaoMin in [30, 60, 90]
+        && request.resource.data.preco is number
+        && request.resource.data.preco >= 0;
+    }
+
+    match /barbeiros/{id} {
+      allow read: if logado();
+      allow write: if ehDono();
+    }
+
+    match /bloqueios/{id} {
+      allow read: if logado();
+      allow write: if ehDono();
+    }
+
+    match /horariosExtras/{id} {
+      allow read: if logado();
+      allow write: if ehDono();
+    }
+
+    match /agendamentos/{id} {
+      allow read: if ehDono() ||
+        (logado() && resource.data.clienteUid == request.auth.uid);
+
+      // Cliente agenda para si; dono pode criar para o cliente (remarcar)
+      allow create: if logado()
+        && request.resource.data.status == 'Agendado'
+        && request.resource.data.duracaoMin in [30, 60, 90]
+        && request.resource.data.fim == request.resource.data.inicio
+             + duration.value(request.resource.data.duracaoMin, 'm')
+        && slotsCriados(request.resource.data)
+        && (ehDono() || (
+             request.resource.data.clienteUid == request.auth.uid
+             && antecedenciaOk(request.resource.data)
+             && servicoConfere(request.resource.data)));
+
+      allow update: if ehDono() ||
+        (logado() && resource.data.clienteUid == request.auth.uid
+          && resource.data.status == 'Agendado'
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'canceladoPor'])
+          && request.resource.data.status == 'Cancelado'
+          && request.resource.data.canceladoPor == 'cliente'
+          && request.time < resource.data.inicio);
+
+      allow delete: if false;
+    }
+
+    match /slots/{id} {
+      allow read: if logado();
+      allow create: if logado()
+        && (ehDono() || request.resource.data.clienteUid == request.auth.uid)
+        && id == request.resource.data.barbeiroId + '_'
+             + string(request.resource.data.inicio.toMillis())
+        && slotDoAgendamento(request.resource.data);
+      allow update: if false;
+      // Cliente só libera o horário cancelando o agendamento no mesmo lote
+      allow delete: if ehDono() ||
+        (logado() && resource.data.clienteUid == request.auth.uid
+          && getAfter(agendamentoPath(resource.data.agendamentoId)).data.status == 'Cancelado');
+    }
+  }
+}
