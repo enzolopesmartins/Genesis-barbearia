@@ -18,7 +18,7 @@ export const BARBEARIA = {
 // Enquanto estiver vazio, a página inicial usa um fundo escuro no lugar da foto
 // e a galeria não aparece.
 export const FOTOS = {
-  logo: '/logo.png',
+  logo: '/logo.webp',
   capa: '/fotos/capa.webp', // foto larga, de preferência deitada
   galeria: [], // ex.: ['/fotos/corte1.jpg', '/fotos/interior.jpg']
 };
