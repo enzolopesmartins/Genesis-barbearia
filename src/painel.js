@@ -163,7 +163,7 @@ function itemAgenda(a) {
       <div class="info">
         <div><strong>${esc(a.clienteNome)}</strong> <span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}${quemCancelou}</span></div>
         <div class="det">${esc(a.servicoNome)} · ${duracaoTexto(a.duracaoMin)} · ${reais(a.preco)}</div>
-        <div class="det">${esc(telefoneTexto(a.clienteTelefone))}</div>
+        ${a.clienteTelefone ? `<div class="det"><a class="tel" href="tel:+${numeroWhats(a.clienteTelefone)}">📞 ${esc(telefoneTexto(a.clienteTelefone))}</a></div>` : ''}
       </div>
       <div class="acoes-item">
         ${acoes}
