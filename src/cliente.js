@@ -11,8 +11,16 @@ import * as dados from './dados.js';
 
 export function telaEntrar() {
   app.innerHTML = `
-    <h1>Agende seu horário</h1>
-    <p class="sub">Entre na sua conta para marcar, ver ou cancelar.</p>
+    <p class="kicker">Agendamento</p>
+    <h1>Falta pouco para marcar seu horário</h1>
+    <a class="cartao-novo" href="#/criar-conta">
+      <span>
+        <strong>Primeira vez por aqui?</strong>
+        <span class="det">Crie sua conta em 1 minuto: nome, telefone, e-mail e senha.</span>
+      </span>
+      <span class="cartao-novo-seta" aria-hidden="true">→</span>
+    </a>
+    <h2>Já tenho conta</h2>
     <form>
       <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
       <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
@@ -20,16 +28,17 @@ export function telaEntrar() {
       <button class="btn">Entrar</button>
     </form>
     <div class="links">
-      <a href="#/criar-conta">Criar conta</a>
       <a href="#/recuperar">Esqueci a senha</a>
+      <a href="#/">Voltar ao início</a>
     </div>`;
   enviar(app.querySelector('form'), (f) => dados.entrar(f.email.value.trim(), f.senha.value));
 }
 
 export function telaCriarConta() {
   app.innerHTML = `
+    <p class="kicker">Primeira vez</p>
     <h1>Criar conta</h1>
-    <p class="sub">Usamos seu nome e telefone só para identificar o agendamento.</p>
+    <p class="sub">Usamos seu nome e telefone só para identificar o agendamento e falar com você pelo WhatsApp, se precisar.</p>
     <form>
       <label>Nome <input name="nome" autocomplete="name" required></label>
       <label>Telefone (WhatsApp) <input name="telefone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" required></label>
@@ -137,10 +146,12 @@ function cartao(a, futuro) {
 
 // ---------- novo agendamento ----------
 
-export async function telaNovo(usuario) {
+// servicoInicial: ID do serviço que o cliente clicou na página inicial (já vem escolhido)
+export async function telaNovo(usuario, servicoInicial) {
   let servico = null;
   let horario = null;
   app.innerHTML = `
+    <p class="kicker">Agendamento</p>
     <h1>Novo agendamento</h1>
     <p class="sub">Escolha o serviço, o dia e o horário.</p>
     <h2>1. Serviço</h2>
@@ -182,6 +193,7 @@ export async function telaNovo(usuario) {
     escolher(null);
     if (!diaAtual) elData.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
+  if (servicoInicial) elServicos.querySelector(`[data-id="${CSS.escape(servicoInicial)}"]`)?.click();
 
   function escolher(h) {
     horario = h;

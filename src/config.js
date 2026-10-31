@@ -5,6 +5,22 @@ export const BARBEARIA = {
   // Só números, com 55 + DDD. Ex.: '5511999998888'
   whatsapp: '5511999999999',
   endereco: 'Rua Exemplo, 123 - Cidade',
+  cidade: '',
+  // Só o nome do perfil, sem @. Vazio = não mostra.
+  instagram: '',
+  desde: 2016,
+  slogan: 'Corte e barba no capricho, com hora marcada. Sem fila e sem espera.',
+  // Um parágrafo sobre a barbearia e o barbeiro. Vazio = a seção não aparece.
+  sobre: '',
+};
+
+// Fotos: coloque os arquivos em public/fotos/ e escreva os nomes aqui.
+// Enquanto estiver vazio, a página inicial usa um fundo escuro no lugar da foto
+// e a galeria não aparece.
+export const FOTOS = {
+  logo: '/logo.png',
+  capa: '', // ex.: '/fotos/capa.jpg' (foto larga, de preferência deitada)
+  galeria: [], // ex.: ['/fotos/corte1.jpg', '/fotos/interior.jpg']
 };
 
 // Com um barbeiro só, o site usa sempre o b01 (seção 6 do guia).

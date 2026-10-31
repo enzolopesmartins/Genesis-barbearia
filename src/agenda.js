@@ -80,6 +80,26 @@ export function calcularHorarios({ dia, barbeiro, extras = [], bloqueios = [], o
   return horarios;
 }
 
+// Horário de funcionamento em texto, juntando dias seguidos iguais:
+// [{ dias: 'Seg a Sex', horas: '9h às 12h · 14h às 18h' }, { dias: 'Dom', horas: 'Fechado' }]
+export function textoHorarios(horarios = {}) {
+  const ordem = [['seg', 'Seg'], ['ter', 'Ter'], ['qua', 'Qua'], ['qui', 'Qui'], ['sex', 'Sex'], ['sab', 'Sáb'], ['dom', 'Dom']];
+  const hora = (hhmm) => {
+    const [h, m] = hhmm.split(':');
+    return `${Number(h)}h${m === '00' ? '' : m}`;
+  };
+  const linhas = [];
+  for (const [k, nome] of ordem) {
+    const p = horarios[k] ?? [];
+    const horas = p.length ? p.map((x) => `${hora(x.inicio)} às ${hora(x.fim)}`).join(' · ') : 'Fechado';
+    const ultima = linhas.at(-1);
+    if (ultima && ultima.horas === horas) { ultima.fim = nome; ultima.qtd += 1; }
+    else linhas.push({ inicio: nome, fim: null, qtd: 1, horas });
+  }
+  const dias = (l) => (l.qtd === 1 ? l.inicio : `${l.inicio} ${l.qtd === 2 ? 'e' : 'a'} ${l.fim}`);
+  return linhas.map((l) => ({ dias: dias(l), horas: l.horas }));
+}
+
 function adicionarBlocos(blocos, inicioMs, fimMs) {
   for (let ms = inicioMs; ms + BLOCO_MS <= fimMs; ms += BLOCO_MS) blocos.add(ms);
 }

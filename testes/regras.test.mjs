@@ -164,10 +164,14 @@ test('dono vê todos os agendamentos', async () => {
   await assertSucceeds(getDocs(collection(dono(), 'agendamentos')));
 });
 
-test('visitante sem login vê os serviços, mas não a agenda', async () => {
+test('visitante sem login vê serviços e horário de funcionamento, mas não a agenda', async () => {
   const anon = env.unauthenticatedContext().firestore();
   await assertSucceeds(getDocs(collection(anon, 'servicos')));
+  await assertSucceeds(getDoc(doc(anon, `barbeiros/${B}`)));
+  await assertFails(setDoc(doc(anon, `barbeiros/${B}`), { horarios: {} }));
   await assertFails(getDocs(collection(anon, 'slots')));
+  await assertFails(getDocs(collection(anon, 'agendamentos')));
+  await assertFails(getDocs(collection(anon, 'bloqueios')));
 });
 
 // ---------- cancelar ----------

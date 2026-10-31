@@ -65,8 +65,9 @@ service cloud.firestore {
         && request.resource.data.preco >= 0;
     }
 
+    // Público: a página inicial mostra o horário de funcionamento para quem ainda não entrou
     match /barbeiros/{id} {
-      allow read: if logado();
+      allow read: if true;
       allow write: if ehDono();
     }
 

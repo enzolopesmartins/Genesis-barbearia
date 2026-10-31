@@ -1,8 +1,10 @@
-// Rotas do site. Depois do login, quem está em "donos" vai para o painel
-// e os demais para a área do cliente (seção 9 do guia).
+// Rotas do site. Visitante vê a página inicial (vitrine); depois do login, quem está
+// em "donos" vai para o painel e os demais para a área do cliente (seção 9 do guia).
 import './style.css';
-import { BARBEARIA } from './config.js';
-import { esc, linkWhats, limparTela } from './ui.js';
+import { BARBEARIA, FOTOS } from './config.js';
+import { textoHorarios } from './agenda.js';
+import { esc, linkWhats, limparTela, guardarDestino, pegarDestino } from './ui.js';
+import { telaVitrine } from './vitrine.js';
 import * as cliente from './cliente.js';
 import * as painel from './painel.js';
 import * as dados from './dados.js';
@@ -11,6 +13,7 @@ let usuario = null;
 let usuarioCarregado = false;
 
 const PUBLICAS = {
+  '#/': telaVitrine,
   '#/entrar': cliente.telaEntrar,
   '#/criar-conta': cliente.telaCriarConta,
   '#/recuperar': cliente.telaRecuperar,
@@ -21,6 +24,7 @@ const SEMPRE = {
 const DO_CLIENTE = {
   '#/': cliente.telaInicio,
   '#/novo': cliente.telaNovo,
+  '#/novo/': cliente.telaNovo,
   '#/perfil': cliente.telaPerfil,
   '#/remarcar/': cliente.telaRemarcar,
 };
@@ -47,7 +51,14 @@ function render() {
   let [tela, param] = achar(SEMPRE, hash);
   if (!tela && !usuario) {
     [tela, param] = achar(PUBLICAS, hash);
-    if (!tela) return trocar('#/entrar');
+    if (!tela) {
+      // Página da área do cliente sem login: entra primeiro e depois volta para ela
+      if (achar(DO_CLIENTE, hash)[0]) {
+        guardarDestino(hash);
+        return trocar('#/entrar');
+      }
+      return trocar('#/');
+    }
   }
   if (!tela && usuario) {
     // Cliente que digita /painel volta para a área dele, sem mensagem (seção 8.2)
@@ -55,36 +66,65 @@ function render() {
     if (!tela) return trocar(inicio);
   }
 
+  const vitrine = tela === telaVitrine;
   document.body.classList.toggle('modo-painel', Boolean(usuario?.dono));
+  document.body.classList.toggle('modo-vitrine', vitrine);
   document.getElementById('marca').href = inicio;
-  document.getElementById('menu').innerHTML = !usuario ? '' : `
-    ${usuario.dono ? '' : '<a href="#/perfil">Perfil</a>'}
-    <button class="link" id="btn-sair">Sair</button>`;
+  document.getElementById('menu').innerHTML = menu(hash);
   document.getElementById('btn-sair')?.addEventListener('click', () => dados.sair());
   window.scrollTo(0, 0);
   tela(usuario, param);
 }
 
+function menu(hash) {
+  if (!usuario) {
+    return ['#/entrar', '#/criar-conta', '#/recuperar'].includes(hash) ? '' : '<a class="btn-topo" href="#/entrar">Entrar</a>';
+  }
+  if (usuario.dono) return '<button class="link" id="btn-sair">Sair</button>';
+  return `
+    <a href="#/" class="${hash === '#/' ? 'atual' : ''}">Meus horários</a>
+    <a href="#/perfil" class="${hash === '#/perfil' ? 'atual' : ''}">Perfil</a>
+    <button class="link" id="btn-sair">Sair</button>`;
+}
+
 const trocar = (rota) => location.replace(rota);
+
+async function rodape() {
+  const el = document.getElementById('rodape');
+  const linha = (horas) => `
+    <div class="rodape-marca">${esc(BARBEARIA.nome)}</div>
+    <div>${esc(BARBEARIA.endereco)}</div>
+    ${horas ? `<div>${horas}</div>` : ''}
+    <div><a href="${linkWhats('Olá!')}" target="_blank" rel="noopener">WhatsApp</a> · <a href="#/privacidade">Política de privacidade</a></div>`;
+  el.innerHTML = linha('');
+  const barbeiro = await dados.getBarbeiro().catch(() => null);
+  const linhas = textoHorarios(barbeiro?.horarios).filter((l) => l.horas !== 'Fechado');
+  if (linhas.length) el.innerHTML = linha(linhas.map((l) => `${l.dias}: ${l.horas}`).join(' · '));
+}
 
 // ---------- início do site ----------
 
-document.getElementById('marca').textContent = BARBEARIA.nome;
-document.title = `${BARBEARIA.nome} | Agendamento`;
+document.getElementById('marca').innerHTML = (() => {
+  const [primeiro, ...resto] = BARBEARIA.nome.split(' ');
+  const logo = FOTOS.logo ? `<img class="marca-logo" src="${encodeURI(FOTOS.logo)}" alt="" width="34" height="34" onerror="this.remove()">` : '';
+  return `${logo}<span>${esc(primeiro)}${resto.length ? ` <small>${esc(resto.join(' '))}</small>` : ''}</span>`;
+})();
+document.title = `${BARBEARIA.nome} | Agende seu horário`;
 document.getElementById('aviso-demo').hidden = !dados.modoDemo;
-document.getElementById('rodape').innerHTML = `
-  <div><strong>${esc(BARBEARIA.nome)}</strong> · ${esc(BARBEARIA.endereco)}</div>
-  <div>Segunda a sábado, 9h às 12h e 14h às 18h</div>
-  <div><a href="${linkWhats('Olá!')}" target="_blank" rel="noopener">WhatsApp</a> · <a href="#/privacidade">Política de privacidade</a></div>`;
+rodape();
 
 window.addEventListener('hashchange', render);
 dados.observarUsuario((u) => {
   const mudouPessoa = u?.uid !== usuario?.uid;
   usuario = u;
   usuarioCarregado = true;
-  // Ao entrar, cada um cai na sua tela inicial
-  if (mudouPessoa && u && ['', '#/', '#/entrar', '#/criar-conta', '#/recuperar'].includes(location.hash)) {
-    location.replace(u.dono ? '#/painel' : '#/');
+  if (mudouPessoa && u) {
+    // Quem clicou em "Agendar" antes de entrar volta direto para o agendamento
+    const destino = u.dono ? null : pegarDestino();
+    if (destino) location.replace(destino);
+    else if (['', '#/', '#/entrar', '#/criar-conta', '#/recuperar'].includes(location.hash)) {
+      location.replace(u.dono ? '#/painel' : '#/');
+    }
   }
   render();
 });

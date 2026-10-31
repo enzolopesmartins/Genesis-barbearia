@@ -4,8 +4,8 @@
   "description": "Agende seu horário na Gênesis Barbearia",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#faf8f5",
-  "theme_color": "#1c1917",
+  "background_color": "#0e0d0c",
+  "theme_color": "#0e0d0c",
   "lang": "pt-BR",
   "icons": [
     { "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }

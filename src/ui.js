@@ -97,6 +97,33 @@ export function toast(texto) {
   timerToast = setTimeout(() => el.classList.remove('visivel'), 4000);
 }
 
+// Para onde levar o visitante depois do login (ex.: o serviço que ele clicou na página inicial)
+export function guardarDestino(rota) {
+  try { sessionStorage.setItem('destino', rota); } catch { /* sem armazenamento: vai para o início */ }
+}
+export function pegarDestino() {
+  try {
+    const rota = sessionStorage.getItem('destino');
+    sessionStorage.removeItem('destino');
+    return rota;
+  } catch {
+    return null;
+  }
+}
+
+// Ícones simples (desenhados aqui mesmo, sem depender de outro site)
+const ICONES = {
+  tesoura: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  local: '<path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  conversa: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  check: '<path d="M5 12.5 10 17l9-10"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+  seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+export const icone = (nome) => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[nome]}</svg>`;
+
 // Coisas a desligar ao trocar de tela (ex.: a agenda em tempo real do painel)
 let limpezas = [];
 export const aoSairDaTela = (fn) => limpezas.push(fn);
