@@ -2,7 +2,7 @@
 import { limiteAntecedencia, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, antecedenciaTexto, statusTexto, linkWhats, enviar, erroTela,
-  marcar, avisar, pegarAviso, ir,
+  marcar, avisar, pegarAviso, ir, formatarTelefone,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
 import * as dados from './dados.js';
@@ -42,7 +42,7 @@ export function telaCriarConta() {
     <div class="links"><a href="#/entrar">Já tenho conta</a></div>`;
   enviar(app.querySelector('form'), (f) => dados.criarConta({
     nome: f.nome.value.trim(),
-    telefone: f.telefone.value.trim(),
+    telefone: telefoneValido(f.telefone.value),
     email: f.email.value.trim(),
     senha: f.senha.value,
   }));
@@ -62,6 +62,13 @@ export function telaRecuperar() {
     await dados.recuperarSenha(f.email.value.trim());
     f.outerHTML = '<p class="sucesso">Se o e-mail estiver cadastrado, o link chega em instantes.</p>';
   });
+}
+
+// O WhatsApp da barbearia precisa do DDD para chamar o cliente
+function telefoneValido(texto) {
+  const t = formatarTelefone(texto);
+  if (!t) throw erroTela('Digite o telefone com DDD, por exemplo: (11) 99999-9999.');
+  return t;
 }
 
 // ---------- início: meus agendamentos ----------
@@ -259,7 +266,7 @@ export async function telaRemarcar(usuario, id) {
         await dados.remarcar(ag, h, 'cliente');
       } catch (e) {
         seletor.recarregar();
-        throw erroTela('Não deu para remarcar: esse horário acabou de ser ocupado. Escolha outro.');
+        throw erroTela('Não deu para remarcar nesse horário. Ele pode ter acabado de ser ocupado: escolha outro. Se continuar, chame a barbearia no WhatsApp.');
       }
       avisar(`Remarcado para ${dataTexto(h)} às ${horaTexto(h)}.`);
       ir('#/');
@@ -285,7 +292,7 @@ export function telaPerfil(usuario) {
     <a class="btn perigo" href="${linkWhats(`Olá! Quero excluir minha conta do site de agendamento (e-mail: ${usuario.email}).`)}" target="_blank" rel="noopener">Pedir exclusão da conta</a>
     <div class="links"><a href="#/">Voltar</a></div>`;
   enviar(app.querySelector('form'), async (f) => {
-    await dados.atualizarPerfil(usuario.uid, { nome: f.nome.value.trim(), telefone: f.telefone.value.trim() });
+    await dados.atualizarPerfil(usuario.uid, { nome: f.nome.value.trim(), telefone: telefoneValido(f.telefone.value) });
     avisar('Dados salvos.');
     ir('#/perfil');
   });

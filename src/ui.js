@@ -14,6 +14,16 @@ export function linkWhats(texto, numero = BARBEARIA.whatsapp) {
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
+// Qualquer jeito de digitar -> '(11) 99999-8888'. Devolve null se não tiver DDD + número.
+export function formatarTelefone(telefone) {
+  let d = String(telefone ?? '').replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return null;
+}
+export const telefoneTexto = (t) => formatarTelefone(t) ?? t ?? '';
+
 // '(11) 99999-8888' -> '5511999998888'
 export function numeroWhats(telefone) {
   const d = String(telefone ?? '').replace(/\D/g, '');
@@ -27,6 +37,9 @@ const MENSAGENS_ERRO = {
   'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
   'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.',
   'auth/network-request-failed': 'Sem conexão. Confira a internet.',
+  'auth/missing-password': 'Digite a senha.',
+  'auth/user-disabled': 'Essa conta foi desativada. Fale com a barbearia pelo WhatsApp.',
+  'unavailable': 'Sem conexão. Confira a internet e tente de novo.',
 };
 export const mensagemErro = (e) => MENSAGENS_ERRO[e?.code] ?? 'Algo deu errado. Tente de novo.';
 

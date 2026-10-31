@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 
 // Os valores vêm do arquivo .env.local (copie o .env.example).
 // O firebaseConfig não é segredo; quem protege os dados são as regras.
@@ -15,3 +15,9 @@ const app = initializeApp({
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// "npm run dev:emulador": usa o Firebase de teste que roda no próprio computador
+if (import.meta.env.VITE_USAR_EMULADOR === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}

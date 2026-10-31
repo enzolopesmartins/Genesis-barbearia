@@ -4,7 +4,7 @@
 import { BARBEARIA } from './config.js';
 import { diaISO, somarDias, dataLocal, diaDaSemana, horaTexto, dataTexto } from './agenda.js';
 import {
-  app, esc, reais, duracaoTexto, statusTexto, linkWhats, numeroWhats, enviar, erroTela,
+  app, esc, reais, duracaoTexto, statusTexto, linkWhats, numeroWhats, telefoneTexto, enviar, erroTela,
   avisar, pegarAviso, toast, ir, aoSairDaTela,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
@@ -139,7 +139,7 @@ function itemAgenda(a) {
       <div class="info">
         <div><strong>${esc(a.clienteNome)}</strong> <span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}${quemCancelou}</span></div>
         <div class="det">${esc(a.servicoNome)} · ${duracaoTexto(a.duracaoMin)} · ${reais(a.preco)}</div>
-        <div class="det">${esc(a.clienteTelefone)}</div>
+        <div class="det">${esc(telefoneTexto(a.clienteTelefone))}</div>
       </div>
       <div class="acoes-item">
         ${acoes}

@@ -33,8 +33,29 @@ npm run dev
 Sem o arquivo `.env.local`, o site roda em **modo demonstração**: os dados ficam só no
 navegador. Conta de dono para testar o painel: `dono@barbearia.test` / `dono123`.
 
-Para usar o Firebase de verdade, copie `.env.example` para `.env.local` e cole os valores
-do `firebaseConfig`.
+## Testar com o Firebase de teste (no próprio computador)
+
+Precisa do Java instalado. Nada é criado na internet e não tem custo.
+
+1. Em um terminal: `npm run emulador` (deixe aberto)
+2. Em outro terminal: `npm run emulador:dados` (coloca serviços, horário e a conta do dono)
+3. `npm run dev:emulador` e abra o endereço que aparecer
+
+Testes das regras de segurança (31 cenários, como "menos de 3h30 é recusado" e
+"dois clientes no mesmo horário: só um consegue"):
+
+```bash
+npm run testar:regras
+```
+
+## Ligar ao Firebase de verdade
+
+1. Criar o projeto no console do Firebase (seção 5 do guia), com login por e-mail e senha e
+   banco Firestore em São Paulo.
+2. Copiar `.env.example` para `.env.local` e colar os valores do `firebaseConfig`.
+3. Publicar as regras e os índices: `firebase deploy --only firestore`.
+4. Criar as contas de dono pelo site e, no console, o documento `donos/{uid}` de cada uma.
+5. No painel: cadastrar os serviços e conferir o horário de trabalho.
 
 ## Estrutura
 
@@ -44,7 +65,7 @@ do `firebaseConfig`.
 | `src/agenda.js` | Cálculo dos horários livres (sem Firebase) |
 | `src/dados.js` | Escolhe entre Firebase e modo demonstração |
 | `src/dados-demo.js` | Dados de demonstração (localStorage) |
-| `src/dados-firebase.js` | Acesso ao Firebase (Auth + Firestore) |
+| `src/dados-firebase.js` | Acesso ao Firebase (login, agenda em tempo real, cadastros) |
 | `src/main.js` | Rotas: decide entre área do cliente e painel |
 | `src/cliente.js` | Telas do cliente: login, início, novo agendamento, remarcar, perfil, privacidade |
 | `src/painel.js` | Painel do dono: agenda (dia/semana), serviços, horários, extras e folgas |
@@ -52,6 +73,8 @@ do `firebaseConfig`.
 | `src/ui.js` | Utilidades de tela (formatação, WhatsApp, avisos) |
 | `public/` | Ícone e manifesto (adicionar à tela inicial do celular) |
 | `firestore.rules` | Regras de segurança do Firestore |
+| `testes/regras.test.mjs` | Testes das regras de segurança |
+| `scripts/dados-iniciais.mjs` | Dados de exemplo para o Firebase de teste |
 
 ## Histórico
 
