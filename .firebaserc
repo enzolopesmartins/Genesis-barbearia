@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "genesis-barbearia"
-  }
+  },
+  "targets": {
+    "genesis-barbearia": {
+      "hosting": {
+        "principal": [
+          "genesisbarbearia"
+        ],
+        "antigo": [
+          "genesis-barbearia"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

@@ -57,6 +57,18 @@ npm run testar:regras
 4. Criar as contas de dono pelo site e, no console, o documento `donos/{uid}` de cada uma.
 5. No painel: cadastrar os serviços e conferir o horário de trabalho.
 
+## Publicar
+
+O site fica em **https://genesisbarbearia.web.app**. O endereço antigo
+(`genesis-barbearia.web.app`) só redireciona para o novo (pasta `redirecionar/`).
+
+```bash
+npm run build
+npx firebase deploy --only hosting:principal
+```
+
+Regras do banco: `npx firebase deploy --only firestore`.
+
 ## Estrutura
 
 | Arquivo | O que faz |
