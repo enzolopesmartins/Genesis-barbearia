@@ -23,7 +23,7 @@ export const BARBEARIA = {
 // e a galeria não aparece.
 export const FOTOS = {
   logo: '/logo.webp',
-  capa: '/fotos/capa.webp', // foto larga, de preferência deitada
+  capa: '/fotos/capa.webp?v=2', // ao trocar a foto, mude o ?v= para o celular baixar a nova // foto larga, de preferência deitada
   galeria: [], // ex.: ['/fotos/corte1.jpg', '/fotos/interior.jpg']
 };
 
