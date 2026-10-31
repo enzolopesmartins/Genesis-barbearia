@@ -17,6 +17,7 @@ export async function telaVitrine(usuario) {
 
   app.innerHTML = `
     <section class="hero ${FOTOS.capa ? 'com-foto' : ''}"${capa}>
+      ${FOTOS.capa ? `<div class="hero-foto"><img src="${encodeURI(FOTOS.capa)}" alt="Barbeiro da ${esc(BARBEARIA.nome)} fazendo a barba de um cliente" fetchpriority="high"></div>` : ''}
       <div class="hero-conteudo">
         ${FOTOS.logo ? `<img class="hero-logo" src="${encodeURI(FOTOS.logo)}" alt="Logo da ${esc(BARBEARIA.nome)}" width="160" height="160" onerror="this.remove()">` : ''}
         <p class="kicker">${icone('tesoura')} Barba e cabelo${BARBEARIA.desde ? ` · desde ${BARBEARIA.desde}` : ''}${BARBEARIA.cidade ? ` · ${esc(BARBEARIA.cidade)}` : ''}</p>

@@ -414,6 +414,37 @@ body.modo-vitrine .rodape { padding-bottom: 100px; }
 }
 .hero.com-foto::before { content: none; }
 
+/* Foto como bloco próprio: só aparece no celular (no computador ela é o fundo) */
+.hero-foto { display: none; }
+@media (max-width: 759px) {
+  .hero.com-foto {
+    display: block;
+    min-height: 0;
+    padding: 0 20px 44px;
+    background: var(--fundo);
+  }
+  .hero-foto {
+    display: block;
+    position: relative;
+    margin: 0 -20px;
+    /* quase o formato original da foto: aparece nítida, sem ser esticada */
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+  }
+  .hero-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 30% 30%; display: block; }
+  .hero-foto::after {
+    /* só uma sombra leve em cima (para o menu) e a passagem suave para o fundo escuro embaixo */
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(14, 13, 12, .55) 0%, transparent 22%, transparent 72%, var(--fundo) 100%);
+  }
+  .hero.com-foto .hero-conteudo { position: relative; margin-top: -18px; }
+  .hero.com-foto .hero-logo { display: none; }
+  .hero.com-foto .hero-titulo { font-size: clamp(3rem, 14vw, 4.5rem); margin-bottom: 12px; }
+  .hero.com-foto .hero-slogan { margin-bottom: 22px; }
+}
+
 .hero-conteudo { width: 100%; max-width: 1080px; margin: 0 auto; }
 .hero-titulo {
   font-size: clamp(3.2rem, 15vw, 7.5rem);
