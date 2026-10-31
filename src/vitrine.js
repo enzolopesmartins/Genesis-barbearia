@@ -20,7 +20,7 @@ export async function telaVitrine(usuario) {
       ${FOTOS.capa ? `<div class="hero-foto"><img src="${encodeURI(FOTOS.capa)}" alt="Barbeiro da ${esc(BARBEARIA.nome)} fazendo a barba de um cliente" fetchpriority="high"></div>` : ''}
       <div class="hero-conteudo">
         ${FOTOS.logo ? `<img class="hero-logo" src="${encodeURI(FOTOS.logo)}" alt="Logo da ${esc(BARBEARIA.nome)}" width="160" height="160" onerror="this.remove()">` : ''}
-        <p class="kicker">${icone('tesoura')} Barba e cabelo${BARBEARIA.desde ? ` · desde ${BARBEARIA.desde}` : ''}${BARBEARIA.cidade ? ` · ${esc(BARBEARIA.cidade)}` : ''}</p>
+        <p class="kicker">${icone('tesoura')} ${[BARBEARIA.desde && `Desde ${BARBEARIA.desde}`, BARBEARIA.cidade && esc(BARBEARIA.cidade)].filter(Boolean).join(' · ') || 'Agendamento online'}</p>
         <h1 class="hero-titulo">${esc(nome1)}${resto.length ? `<span>${esc(resto.join(' '))}</span>` : ''}</h1>
         <p class="hero-slogan">${esc(BARBEARIA.slogan)}</p>
         <div class="hero-botoes">
@@ -48,7 +48,7 @@ export async function telaVitrine(usuario) {
         <h2 class="secao-titulo">Agendar leva menos de 1 minuto</h2>
       </div>
       <ol class="passos">
-        <li><span class="passo-num">1</span><div><strong>Escolha o serviço</strong><p>Corte, barba ou os dois. O preço já aparece aqui.</p></div></li>
+        <li><span class="passo-num">1</span><div><strong>Escolha o serviço</strong><p>Veja todos os serviços e preços e escolha o seu.</p></div></li>
         <li><span class="passo-num">2</span><div><strong>Escolha o dia e o horário</strong><p>Só aparecem os horários que estão livres de verdade.</p></div></li>
         <li><span class="passo-num">3</span><div><strong>Pronto, é só vir</strong><p>Você vê seus horários no site e pode remarcar ou cancelar quando quiser.</p></div></li>
       </ol>

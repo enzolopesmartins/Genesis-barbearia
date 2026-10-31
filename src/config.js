@@ -13,7 +13,7 @@ export const BARBEARIA = {
   // Só o nome do perfil, sem @. Vazio = não mostra.
   instagram: '',
   desde: 2016,
-  slogan: 'Corte e barba no capricho, com hora marcada. Sem fila e sem espera.',
+  slogan: 'Seu visual no capricho, com hora marcada. Sem fila e sem espera.',
   // Um parágrafo sobre a barbearia e o barbeiro. Vazio = a seção não aparece.
   sobre: '',
 };

@@ -306,7 +306,7 @@ export async function telaServicos() {
     elForm.innerHTML = `
       <form class="cartao-form">
         <h2>${s ? 'Editar serviço' : 'Novo serviço'}</h2>
-        <label>Nome <input name="nome" required maxlength="40" value="${esc(s?.nome ?? '')}" placeholder="Ex.: Barba + Cabelo"></label>
+        <label>Nome <input name="nome" required maxlength="40" value="${esc(s?.nome ?? '')}" placeholder="Ex.: Corte degradê"></label>
         <label>Preço (R$) <input name="preco" required inputmode="decimal" value="${s ? String(s.preco).replace('.', ',') : ''}" placeholder="40,00"></label>
         <label>Duração
           <select name="duracao">${[30, 60, 90].map((m) => `<option value="${m}" ${s?.duracaoMin === m ? 'selected' : ''}>${duracaoTexto(m)}</option>`).join('')}</select>
