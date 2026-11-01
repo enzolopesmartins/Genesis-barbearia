@@ -1418,3 +1418,6 @@ body.modo-painel main { padding-bottom: 104px; }
 .dv-icone { width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; background: var(--cartao); border: 1px solid var(--borda); color: var(--suave); }
 .dv-icone .icone { width: 40px; height: 40px; }
 .dia-vazio .btn { width: auto; padding: 11px 22px; }
+
+/* Campo travado (ex.: e-mail da conta do cliente, que só ele muda) */
+.cartao-form input:disabled { opacity: .6; cursor: not-allowed; background: transparent; }

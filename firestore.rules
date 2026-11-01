@@ -58,8 +58,12 @@ service cloud.firestore {
 
     // Ficha de clientes: o dono cadastra e vê todos. Quem cria conta pelo site
     // cria e corrige só a própria ficha (nome e telefone), e não vê as dos outros.
+    // O e-mail é o do login do cliente: o dono não coloca nem muda.
     match /clientes/{id} {
-      allow read, write: if ehDono();
+      allow read, delete: if ehDono();
+      allow create: if ehDono() && !request.resource.data.keys().hasAny(['email']);
+      allow update: if ehDono()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email']);
       allow read: if logado() && request.auth.uid == id;
       allow create: if logado() && request.auth.uid == id
         && request.resource.data.keys().hasOnly(['nome', 'telefone', 'email', 'origem', 'criadoEm'])

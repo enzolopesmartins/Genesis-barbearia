@@ -311,6 +311,14 @@ test('dono cadastra, edita e lista clientes', async () => {
   await assertSucceeds(getDocs(collection(db, 'clientes')));
 });
 
+test('o e-mail da ficha é só do cliente: o dono não coloca nem muda', async () => {
+  const db = dono();
+  await assertFails(addDoc(collection(db, 'clientes'), { nome: 'Sem conta', telefone: '1', email: 'x@x.test', origem: 'painel' }));
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'clientes/ana'), { nome: 'Ana', telefone: '1', email: 'a@a.test', origem: 'site' }));
+  await assertSucceeds(updateDoc(doc(db, 'clientes/ana'), { nome: 'Ana Maria', observacao: 'prefere tesoura' }));
+  await assertFails(updateDoc(doc(db, 'clientes/ana'), { email: 'outro@x.test' }));
+});
+
 test('dono marca horário para cliente sem conta (sem limite de 3h30)', async () => {
   const db = dono();
   const ag = lotar(db, 'cliente-do-balcao', SERV.barba, daqui(1), { extra: { criadoPor: 'dono', observacao: 'ligou' } });

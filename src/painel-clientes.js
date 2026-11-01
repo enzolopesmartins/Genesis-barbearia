@@ -132,7 +132,7 @@ export async function telaCliente(_usuario, id) {
           <p class="dados-curto">
             <span>${cliente.telefone ? esc(telefoneTexto(cliente.telefone)) : 'Sem telefone'}</span>
             ${cliente.aniversario ? `<span>🎂 ${esc(cliente.aniversario.slice(8, 10))}/${esc(cliente.aniversario.slice(5, 7))}</span>` : ''}
-            ${cliente.origem === 'site' ? '<span>Tem conta no site</span>' : ''}
+            ${cliente.email ? `<span>${esc(cliente.email)}</span>` : ''}
           </p>
         </div>
       </div>
@@ -151,8 +151,10 @@ export async function telaCliente(_usuario, id) {
       ${ultimo ? `<p class="nota">Última vez: ${esc(dataTexto(ultimo.inicio, { day: '2-digit', month: '2-digit', year: 'numeric' }))} · ${esc(ultimo.servicoNome)}</p>` : ''}
       <details class="dobra"><summary>Editar dados e observações</summary>`}
     <form class="cartao-form" id="form-dados">
+      ${novo ? '<p class="nota">Só o nome e o celular. Não precisa de e-mail: se o cliente criar conta no site, o e-mail dele aparece aqui sozinho.</p>' : ''}
       <label>Nome <input name="nome" required maxlength="60" autocomplete="off" value="${esc(cliente.nome)}"></label>
       <label>Celular (WhatsApp) <input name="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-9999" value="${esc(cliente.telefone ? telefoneTexto(cliente.telefone) : '')}"></label>
+      ${cliente.email ? `<label>E-mail <input value="${esc(cliente.email)}" readonly disabled><small class="nota">É o e-mail da conta do cliente no site. Só ele pode mudar.</small></label>` : ''}
       <label>Aniversário (opcional) <input name="aniversario" type="date" value="${esc(cliente.aniversario ?? '')}"></label>
       <label>Observações (opcional) <textarea name="observacao" rows="2" maxlength="300" placeholder="Ex.: prefere degradê baixo, tem alergia a pomada...">${esc(cliente.observacao ?? '')}</textarea></label>
       <p class="erro" hidden></p>
