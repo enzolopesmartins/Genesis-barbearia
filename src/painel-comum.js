@@ -4,14 +4,17 @@ import { BARBEARIA } from './config.js';
 import { diaISO, somarDias, horaTexto, dataTexto } from './agenda.js';
 import { linkWhats, numeroWhats } from './ui.js';
 
+// 4 abas para caber no celular; o resto fica dentro de "Mais"
+const DENTRO_DO_MAIS = ['#/painel/mais', '#/painel/resumo', '#/painel/fiado', '#/painel/produtos', '#/painel/servicos', '#/painel/horarios'];
 export function abas(atual) {
   const itens = [
     ['#/painel', 'Agenda'],
     ['#/painel/clientes', 'Clientes'],
-    ['#/painel/servicos', 'Serviços'],
-    ['#/painel/horarios', 'Horários'],
+    ['#/painel/caixa', 'Caixa'],
+    ['#/painel/mais', 'Mais'],
   ];
-  return `<nav class="abas">${itens.map(([h, t]) => `<a href="${h}" class="${h === atual ? 'atual' : ''}">${t}</a>`).join('')}</nav>`;
+  const marcada = DENTRO_DO_MAIS.includes(atual) ? '#/painel/mais' : atual;
+  return `<nav class="abas">${itens.map(([h, t]) => `<a href="${h}" class="${h === marcada ? 'atual' : ''}">${t}</a>`).join('')}</nav>`;
 }
 
 export const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);

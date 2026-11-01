@@ -73,6 +73,13 @@ service cloud.firestore {
       allow read, write: if ehDono();
     }
 
+    // Dinheiro e estoque: só o dono vê e mexe
+    match /produtos/{id} { allow read, write: if ehDono(); }
+    match /comandas/{id} { allow read, write: if ehDono(); }
+    match /caixas/{id} { allow read, write: if ehDono(); }
+    match /movimentos/{id} { allow read, write: if ehDono(); }
+    match /fiados/{id} { allow read, write: if ehDono(); }
+
     // Serviços são públicos: o visitante vê preços antes de criar conta
     match /servicos/{id} {
       allow read: if true;

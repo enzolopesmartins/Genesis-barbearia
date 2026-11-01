@@ -9,6 +9,7 @@ import * as cliente from './cliente.js';
 import * as painel from './painel.js';
 import * as marcar from './painel-marcar.js';
 import * as clientesPainel from './painel-clientes.js';
+import * as caixaPainel from './painel-caixa.js';
 import * as dados from './dados.js';
 
 let usuario = null;
@@ -37,6 +38,12 @@ const DO_DONO = {
   '#/painel/marcar/': marcar.telaMarcar,
   '#/painel/clientes': clientesPainel.telaClientes,
   '#/painel/cliente/': clientesPainel.telaCliente,
+  '#/painel/receber/': caixaPainel.telaReceber,
+  '#/painel/caixa': caixaPainel.telaCaixa,
+  '#/painel/produtos': caixaPainel.telaProdutos,
+  '#/painel/fiado': caixaPainel.telaDevedores,
+  '#/painel/resumo': caixaPainel.telaResumo,
+  '#/painel/mais': caixaPainel.telaMais,
   '#/painel/servicos': painel.telaServicos,
   '#/painel/horarios': painel.telaHorarios,
   '#/painel/remarcar/': painel.telaRemarcar,

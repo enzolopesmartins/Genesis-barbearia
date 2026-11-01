@@ -5,7 +5,7 @@ import {
 } from 'firebase/auth';
 import {
   collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, writeBatch, onSnapshot, Timestamp,
+  query, where, orderBy, writeBatch, onSnapshot, Timestamp, increment,
 } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import { BARBEIRO_ID, BLOCO_MIN } from './config.js';
@@ -100,7 +100,7 @@ export async function atualizarPerfil(uid, { nome, telefone }) {
 export async function listarServicos({ todos = false } = {}) {
   const ref = collection(db, 'servicos');
   const snap = await getDocs(todos ? ref : query(ref, where('ativo', '==', true)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nome ?? '').localeCompare(String(b.nome ?? '')));
 }
 
 export async function salvarServico({ id, nome, preco, duracaoMin, ativo }) {
@@ -287,7 +287,7 @@ export async function agendarPeloDono({ cliente, servico, inicio, observacao = '
 
 export async function listarClientes() {
   const snap = await getDocs(collection(db, 'clientes'));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nome ?? '').localeCompare(String(b.nome ?? ''), 'pt-BR'));
 }
 
 export async function getCliente(id) {
@@ -408,4 +408,151 @@ export async function pararRecorrencia(id, cancelarFuturos) {
   const futuros = snap.docs.map(comDatas).filter((a) => a.status === 'Agendado' && a.inicio > new Date());
   for (const a of futuros) await cancelar(a, 'dono', 'Cliente fixo encerrado');
   return futuros.length;
+}
+
+// ---------- produtos e estoque ----------
+
+export async function listarProdutos({ todos = false } = {}) {
+  const snap = await getDocs(collection(db, 'produtos'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((p) => p.nome && (todos || p.ativo !== false))
+    .sort((a, b) => String(a.nome ?? '').localeCompare(String(b.nome ?? ''), 'pt-BR'));
+}
+
+export async function salvarProduto({ id, nome, preco, estoque, estoqueMinimo, ativo = true }) {
+  const dados = { nome, preco: Number(preco), estoque: Number(estoque), estoqueMinimo: Number(estoqueMinimo), ativo: Boolean(ativo) };
+  if (id) await updateDoc(doc(db, 'produtos', id), dados);
+  else await addDoc(collection(db, 'produtos'), { ...dados, criadoEm: Timestamp.now() });
+}
+
+// ---------- caixa ----------
+// Um caixa aberto por vez. Cada dinheiro que entra ou sai vira um "movimento" do caixa.
+
+export async function getCaixaAberto() {
+  const snap = await getDocs(query(collection(db, 'caixas'), where('status', '==', 'aberto')));
+  const d = snap.docs[0];
+  return d ? { id: d.id, ...d.data(), abertoEm: d.data().abertoEm.toDate() } : null;
+}
+
+export async function abrirCaixa({ valorInicial = 0, automatico = false } = {}) {
+  const ref = await addDoc(collection(db, 'caixas'), {
+    status: 'aberto', valorInicial: Number(valorInicial), abertoEm: Timestamp.now(), automatico,
+  });
+  return { id: ref.id, status: 'aberto', valorInicial: Number(valorInicial), abertoEm: new Date(), automatico };
+}
+
+// Se esqueceu de abrir o caixa, abre sozinho (com R$ 0) na hora de receber
+async function garantirCaixa() {
+  return (await getCaixaAberto()) ?? abrirCaixa({ valorInicial: 0, automatico: true });
+}
+
+export async function listarMovimentos(caixaId) {
+  const snap = await getDocs(query(collection(db, 'movimentos'), where('caixaId', '==', caixaId)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), criadoEm: d.data().criadoEm.toDate() }))
+    .sort((a, b) => b.criadoEm - a.criadoEm);
+}
+
+// Entrada ou retirada de dinheiro feita à mão (ex.: "comprei lâminas")
+export async function registrarMovimento({ tipo, valor, descricao }) {
+  const caixa = await garantirCaixa();
+  await addDoc(collection(db, 'movimentos'), {
+    caixaId: caixa.id, tipo, forma: 'dinheiro', valor: Number(valor), descricao, criadoEm: Timestamp.now(),
+  });
+}
+
+export async function fecharCaixa(caixaId, { resumo, valorContado = null }) {
+  await updateDoc(doc(db, 'caixas', caixaId), { status: 'fechado', fechadoEm: Timestamp.now(), resumo, valorContado });
+}
+
+export async function listarCaixasFechados() {
+  const snap = await getDocs(query(collection(db, 'caixas'), where('status', '==', 'fechado')));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), abertoEm: d.data().abertoEm.toDate(), fechadoEm: d.data().fechadoEm.toDate() }))
+    .sort((a, b) => b.fechadoEm - a.fechadoEm).slice(0, 15);
+}
+
+// ---------- comanda (receber) ----------
+// Tudo num lote só: comanda, baixa no estoque, dinheiro no caixa, fiado e atendimento concluído.
+// itens: [{ tipo: 'servico'|'produto', id, nome, preco, qtd }]
+// pagamentos: [{ forma: 'dinheiro'|'pix'|'debito'|'credito'|'fiado', valor }]
+export async function fecharComanda({ ag = null, cliente = null, itens, desconto = 0, pagamentos }) {
+  const caixa = await garantirCaixa();
+  const subtotal = itens.reduce((s, i) => s + i.preco * i.qtd, 0);
+  const total = Math.max(0, Math.round((subtotal - desconto) * 100) / 100);
+  const agora = Timestamp.now();
+  const lote = writeBatch(db);
+  const comandaRef = doc(collection(db, 'comandas'));
+  const fiado = pagamentos.filter((p) => p.forma === 'fiado').reduce((s, p) => s + p.valor, 0);
+
+  lote.set(comandaRef, {
+    agendamentoId: ag?.id ?? null,
+    clienteId: cliente?.id ?? null,
+    clienteNome: cliente?.nome ?? 'Venda avulsa',
+    itens, subtotal, desconto, total, pagamentos, fiado,
+    caixaId: caixa.id,
+    status: 'fechada',
+    criadaEm: agora,
+  });
+  for (const i of itens.filter((x) => x.tipo === 'produto')) {
+    lote.update(doc(db, 'produtos', i.id), { estoque: increment(-i.qtd) });
+  }
+  for (const p of pagamentos) {
+    if (p.forma === 'fiado') {
+      lote.set(doc(collection(db, 'fiados')), { clienteId: cliente.id, clienteNome: cliente.nome, tipo: 'divida', valor: p.valor, comandaId: comandaRef.id, criadoEm: agora });
+      lote.update(doc(db, 'clientes', cliente.id), { saldoDevedor: increment(p.valor) });
+    } else {
+      lote.set(doc(collection(db, 'movimentos')), {
+        caixaId: caixa.id, tipo: 'comanda', forma: p.forma, valor: p.valor, comandaId: comandaRef.id,
+        descricao: cliente?.nome ?? 'Venda avulsa', criadoEm: agora,
+      });
+    }
+  }
+  if (ag) lote.update(doc(db, 'agendamentos', ag.id), { status: 'Concluido', comandaId: comandaRef.id });
+  await lote.commit();
+  return { id: comandaRef.id, total, caixaAbertoAgora: Boolean(caixa.automatico && caixa.abertoEm > new Date(Date.now() - 5000)) };
+}
+
+export async function getComanda(id) {
+  const snap = await getDoc(doc(db, 'comandas', id));
+  return snap.exists() ? { id: snap.id, ...snap.data(), criadaEm: snap.data().criadaEm.toDate() } : null;
+}
+
+export async function listarComandas(inicio, fim) {
+  const snap = await getDocs(query(collection(db, 'comandas'), where('criadaEm', '>=', ts(inicio)), where('criadaEm', '<', ts(fim))));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), criadaEm: d.data().criadaEm.toDate() }));
+}
+
+// ---------- fiado ----------
+
+export async function listarDevedores() {
+  const snap = await getDocs(query(collection(db, 'clientes'), where('saldoDevedor', '>', 0)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.saldoDevedor - a.saldoDevedor);
+}
+
+export async function historicoFiado(clienteId) {
+  const snap = await getDocs(query(collection(db, 'fiados'), where('clienteId', '==', clienteId)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), criadoEm: d.data().criadoEm.toDate() })).sort((a, b) => b.criadoEm - a.criadoEm);
+}
+
+// Cliente pagou (tudo ou parte) do que devia: abate o saldo e o dinheiro entra no caixa
+export async function receberFiado(cliente, valor, forma) {
+  const caixa = await garantirCaixa();
+  const agora = Timestamp.now();
+  const lote = writeBatch(db);
+  lote.set(doc(collection(db, 'fiados')), { clienteId: cliente.id, clienteNome: cliente.nome, tipo: 'pagamento', valor, forma, criadoEm: agora });
+  lote.update(doc(db, 'clientes', cliente.id), { saldoDevedor: increment(-valor) });
+  lote.set(doc(collection(db, 'movimentos')), {
+    caixaId: caixa.id, tipo: 'fiado', forma, valor, descricao: `Fiado pago · ${cliente.nome}`, criadoEm: agora,
+  });
+  await lote.commit();
+}
+
+// ---------- resumo (levantamentos) ----------
+
+export async function dadosResumo(inicio, fim) {
+  const [comandas, ags, devedores] = await Promise.all([
+    listarComandas(inicio, fim),
+    getDocs(query(collection(db, 'agendamentos'), where('inicio', '>=', ts(inicio)), where('inicio', '<', ts(fim)))),
+    listarDevedores(),
+  ]);
+  return { comandas, agendamentos: ags.docs.map(comDatas), devedores };
 }

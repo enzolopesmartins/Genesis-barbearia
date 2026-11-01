@@ -323,3 +323,26 @@ test('só o dono mexe nos clientes fixos (recorrência)', async () => {
   await assertFails(getDoc(doc(ana(), 'recorrencias/r1')));
   await assertFails(setDoc(doc(ana(), 'recorrencias/r2'), { clienteId: 'ana', ativo: true }));
 });
+
+// ---------- dinheiro e estoque: só o dono ----------
+
+test('cliente não vê nem mexe em produtos, comandas, caixa, movimentos e fiado', async () => {
+  for (const col of ['produtos', 'comandas', 'caixas', 'movimentos', 'fiados']) {
+    await assertFails(getDocs(collection(ana(), col)));
+    await assertFails(addDoc(collection(ana(), col), { valor: 1 }));
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), col)));
+  }
+});
+
+test('cliente não consegue zerar o próprio fiado', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'clientes/ana'), { nome: 'Ana', telefone: '1', saldoDevedor: 50 }));
+  await assertFails(updateDoc(doc(ana(), 'clientes/ana'), { saldoDevedor: 0 }));
+});
+
+test('dono registra comanda, caixa, movimento, fiado e produto', async () => {
+  const db = dono();
+  for (const col of ['produtos', 'comandas', 'caixas', 'movimentos', 'fiados']) {
+    await assertSucceeds(addDoc(collection(db, col), { valor: 1 }));
+    await assertSucceeds(getDocs(collection(db, col)));
+  }
+});

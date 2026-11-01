@@ -10,6 +10,7 @@ import { seletorHorario } from './seletor.js';
 import {
   abas, maiuscula, quandoTexto, zapLembrete, zapCancelado, zapMarcado,
 } from './painel-comum.js';
+import { FORMAS } from './painel-caixa.js';
 import * as dados from './dados.js';
 
 // ---------- agenda ----------
@@ -18,6 +19,10 @@ import * as dados from './dados.js';
 export const vistaAgenda = { modo: 'dia', dia: diaISO(new Date()), cancelados: false };
 const vista = vistaAgenda;
 let recorrenciasRenovadas = false;
+// Observações das fichas dos clientes (ex.: "alergia a X"): mostradas com um aviso na agenda
+let observacoes = new Map();
+let observacoesCarregadas = false;
+export const esquecerObservacoes = () => { observacoesCarregadas = false; };
 
 function intervalo() {
   if (vista.modo === 'dia') return [vista.dia, somarDias(vista.dia, 1)];
@@ -103,6 +108,13 @@ export function telaAgenda() {
   };
 
   app.querySelector('#ver-cancelados').addEventListener('change', (ev) => { vista.cancelados = ev.target.checked; desenhar(); });
+
+  if (!observacoesCarregadas) {
+    observacoesCarregadas = true;
+    dados.listarClientes()
+      .then((cs) => { observacoes = new Map(cs.filter((c) => c.observacao).map((c) => [c.id, c.observacao])); desenhar(); })
+      .catch(() => { observacoesCarregadas = false; });
+  }
 
   if (vista.modo === 'dia') {
     dados.dadosDoDia(vista.dia)
@@ -224,6 +236,7 @@ function linhaDoTempo(dia, ags, dadosDia) {
             <span class="lt-linha1">${horaTexto(a.inicio)}–${horaTexto(a.fim)}
               ${a.confirmado ? `<span class="lt-ok" title="Confirmado">${icone('check')}</span>` : ''}
               ${a.recorrenciaId ? `<span title="Cliente fixo">${icone('repetir')}</span>` : ''}
+              ${observacoes.has(a.clienteUid) ? `<span class="lt-obs" title="${esc(observacoes.get(a.clienteUid))}">${icone('alerta')}</span>` : ''}
               ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}
             </span>
             <span class="lt-linha2"><strong>${esc(a.clienteNome)}</strong> · ${esc(a.servicoNome)}</span>
@@ -272,7 +285,11 @@ export async function telaAtendimento(_usuario, id) {
     caixa.innerHTML = '<h1>Atendimento</h1><p class="vazio">Atendimento não encontrado.</p><div class="links"><a href="#/painel">Voltar à agenda</a></div>';
     return;
   }
-  const recorrencia = ag.recorrenciaId ? await dados.getRecorrencia(ag.recorrenciaId).catch(() => null) : null;
+  const [recorrencia, ficha, comanda] = await Promise.all([
+    ag.recorrenciaId ? dados.getRecorrencia(ag.recorrenciaId).catch(() => null) : null,
+    dados.getCliente(ag.clienteUid).catch(() => null),
+    ag.comandaId ? dados.getComanda(ag.comandaId).catch(() => null) : null,
+  ]);
   vista.modo = 'dia';
   vista.dia = diaISO(ag.inicio);
 
@@ -287,6 +304,9 @@ export async function telaAtendimento(_usuario, id) {
     <p class="sub">${esc(ag.servicoNome)} · ${duracaoTexto(ag.duracaoMin)} · ${reais(ag.preco)}
       <span class="etiqueta ${esc(ag.status)}">${esc(statusTexto(ag.status))}</span></p>
 
+    ${ficha?.observacao ? `<p class="obs-destaque">${icone('alerta')} ${esc(ficha.observacao)}</p>` : ''}
+    ${ficha?.saldoDevedor > 0 ? `<p class="aviso-amarelo">Deve <strong>${reais(ficha.saldoDevedor)}</strong> no fiado. <a href="#/painel/cliente/${esc(ag.clienteUid)}">Ver ficha</a></p>` : ''}
+    ${comanda ? `<p class="sucesso">${icone('check')} Pago ${reais(comanda.total)} · ${comanda.pagamentos.map((p) => `${FORMAS[p.forma]} ${reais(p.valor)}`).join(' + ') || 'sem valor'}${comanda.itens.length > 1 ? ` · ${comanda.itens.map((i) => `${i.qtd > 1 ? `${i.qtd}× ` : ''}${esc(i.nome)}`).join(', ')}` : ''}</p>` : ''}
     ${ag.status === 'Cancelado' ? `<p class="aviso-amarelo">Cancelado pelo ${ag.canceladoPor === 'dono' ? 'dono' : 'cliente'}${ag.motivoCancelamento ? `: ${esc(ag.motivoCancelamento)}` : '.'}</p>` : ''}
 
     <div class="acoes-ficha">
@@ -310,12 +330,13 @@ export async function telaAtendimento(_usuario, id) {
 
     ${agendado ? `
       <h2>O que aconteceu?</h2>
-      <div class="acoes acoes-3">
-        <button class="btn" data-status="Concluido">${icone('check')} Atendido</button>
+      <a class="btn grande" href="#/painel/receber/${esc(ag.id)}">${icone('check')} Atendido · Receber ${reais(ag.preco)}</a>
+      <div class="acoes" style="margin-top:8px">
         <button class="btn contorno" data-status="Faltou" ${passou ? '' : 'disabled'}>Faltou</button>
         <a class="btn contorno" href="#/painel/remarcar/${esc(ag.id)}">Remarcar</a>
       </div>
       ${passou ? '' : '<p class="nota">"Faltou" libera depois do horário marcado.</p>'}
+      <button class="link" data-status="Concluido">Marcar como atendido sem receber agora</button>
       <button class="btn perigo" id="abrir-cancelar">Cancelar horário</button>
       <form class="cartao-form" id="form-cancelar" hidden>
         <h2>Cancelar horário</h2>
@@ -327,7 +348,8 @@ export async function telaAtendimento(_usuario, id) {
           <button class="btn perigo">Cancelar horário</button>
         </div>
       </form>` : ''}
-    ${ag.status === 'Concluido' || ag.status === 'Faltou' ? `<button class="btn contorno" data-status="Agendado">Desfazer (voltar para agendado)</button>` : ''}
+    ${ag.status === 'Concluido' && !comanda ? `<a class="btn grande" href="#/painel/receber/${esc(ag.id)}">${icone('check')} Receber ${reais(ag.preco)}</a>` : ''}
+    ${(ag.status === 'Concluido' && !comanda) || ag.status === 'Faltou' ? '<button class="btn contorno" data-status="Agendado">Desfazer (voltar para agendado)</button>' : ''}
 
     ${recorrencia ? `
       <h2>${icone('repetir')} Cliente fixo</h2>

@@ -6,6 +6,8 @@ import {
   avisar, pegarAviso, ir, icone,
 } from './ui.js';
 import { abas, maiuscula, iniciais, semAcento, zapConversa } from './painel-comum.js';
+import { FORMAS, lerValor } from './painel-caixa.js';
+import { esquecerObservacoes } from './painel.js';
 import * as dados from './dados.js';
 
 // Aniversário guardado como "AAAA-MM-DD" (ano opcional: "0000-MM-DD")
@@ -101,9 +103,10 @@ export async function telaCliente(_usuario, id) {
 
   let cliente = { nome: '', telefone: '', aniversario: '', observacao: '' };
   let historico = [];
+  let fiados = [];
   if (!novo) {
     try {
-      [cliente, historico] = await Promise.all([dados.getCliente(id), dados.historicoCliente(id)]);
+      [cliente, historico, fiados] = await Promise.all([dados.getCliente(id), dados.historicoCliente(id), dados.historicoFiado(id).catch(() => [])]);
     } catch (e) {
       console.error(e);
     }
@@ -142,6 +145,20 @@ export async function telaCliente(_usuario, id) {
         <div><strong>${reais(concluidos.reduce((s, a) => s + a.preco, 0))}</strong><span>já gastou</span></div>
         <div><strong>${faltas}</strong><span>${faltas === 1 ? 'falta' : 'faltas'}</span></div>
       </div>
+      ${cliente.saldoDevedor > 0 ? `
+        <div class="cartao-form fiado">
+          <div class="gaveta"><span>Deve no fiado</span><strong>${reais(cliente.saldoDevedor)}</strong></div>
+          <form id="form-fiado">
+            <div class="campos-linha">
+              <label>Recebi (R$) <input name="valor" inputmode="decimal" value="${String(cliente.saldoDevedor).replace('.', ',')}"></label>
+              <label>Como pagou
+                <select name="forma">${['dinheiro', 'pix', 'debito', 'credito'].map((f) => `<option value="${f}">${FORMAS[f]}</option>`).join('')}</select>
+              </label>
+            </div>
+            <p class="erro" hidden></p>
+            <button class="btn">${icone('check')} Recebi o pagamento</button>
+          </form>
+        </div>` : ''}
       ${proximo ? `<p class="destaque-linha">${icone('calendario')} Próximo horário: <a href="#/painel/atendimento/${esc(proximo.id)}">${esc(maiuscula(dataTexto(proximo.inicio)))} às ${horaTexto(proximo.inicio)}</a> · ${esc(proximo.servicoNome)}</p>` : ''}
       ${ultimo ? `<p class="nota">Última vez: ${esc(dataTexto(ultimo.inicio, { day: '2-digit', month: '2-digit', year: 'numeric' }))} · ${esc(ultimo.servicoNome)}</p>` : ''}
       <h2>Dados</h2>`}
@@ -159,10 +176,31 @@ export async function telaCliente(_usuario, id) {
         <ul class="historico">${futuros.slice(0, 3).map(linhaHistorico).join('')}</ul>
         ${futuros.length > 3 ? `<p class="nota">E mais ${futuros.length - 3} ${futuros.length - 3 === 1 ? 'horário marcado' : 'horários marcados'} depois desses.</p>` : ''}` : ''}
       <h2>Histórico</h2>
-      ${passados.length ? `<ul class="historico">${passados.map(linhaHistorico).join('')}</ul>` : '<p class="vazio">Ainda não tem atendimentos.</p>'}`}
+      ${passados.length ? `<ul class="historico">${passados.map(linhaHistorico).join('')}</ul>` : '<p class="vazio">Ainda não tem atendimentos.</p>'}
+      ${fiados.length ? `
+        <h2>Fiado</h2>
+        <ul class="historico">${fiados.slice(0, 15).map((f) => `
+          <li><div class="linha-simples">
+            <span>${esc(dataTexto(f.criadoEm, { day: '2-digit', month: '2-digit', year: '2-digit' }))}</span>
+            <span>${f.tipo === 'divida' ? 'Ficou devendo' : `Pagou (${FORMAS[f.forma] ?? ''})`}</span>
+            <span class="${f.tipo === 'divida' ? 'negativo' : 'positivo'}">${f.tipo === 'divida' ? '+' : '−'}${reais(f.valor)}</span>
+          </div></li>`).join('')}</ul>` : ''}`}
     <div class="links"><a href="#/painel/clientes">Voltar aos clientes</a></div>`;
 
-  enviar(caixa.querySelector('form'), async (f) => {
+  const formFiado = caixa.querySelector('#form-fiado');
+  if (formFiado) {
+    enviar(formFiado, async (f) => {
+      const valor = lerValor(f.valor.value);
+      if (!Number.isFinite(valor) || valor <= 0) throw erroTela('Valor inválido. Use números, como 20 ou 12,50.');
+      if (valor > cliente.saldoDevedor + 0.001) throw erroTela(`O cliente deve só ${reais(cliente.saldoDevedor)}.`);
+      await dados.receberFiado({ id, nome: cliente.nome }, valor, f.forma.value);
+      const resta = Math.round((cliente.saldoDevedor - valor) * 100) / 100;
+      avisar(resta > 0 ? `Recebido ${reais(valor)}. Ainda deve ${reais(resta)}.` : `Recebido ${reais(valor)}. Fiado quitado!`);
+      ir(`#/painel/cliente/${id}`);
+    });
+  }
+
+  enviar(caixa.querySelector('form:not(#form-fiado)'), async (f) => {
     const nome = f.nome.value.trim();
     if (!nome) throw erroTela('Digite o nome do cliente.');
     let telefone = '';
@@ -173,6 +211,7 @@ export async function telaCliente(_usuario, id) {
     const novoId = await dados.salvarCliente({
       id: novo ? null : id, nome, telefone, aniversario: f.aniversario.value, observacao: f.observacao.value.trim(),
     });
+    esquecerObservacoes();
     avisar(novo ? `${nome} cadastrado.` : 'Dados salvos.');
     ir(`#/painel/cliente/${novoId}`);
   });
