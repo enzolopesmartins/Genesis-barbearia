@@ -1,24 +1,23 @@
-// Painel do dono (seções 8.2 e 11 do guia): agenda do dia e da semana, serviços,
-// horário de trabalho, horários extras e folgas. Só quem está em "donos" chega aqui;
-// a proteção de verdade são as regras do Firestore.
-import { BARBEARIA } from './config.js';
+// Painel do dono (seções 8.2 e 11 do guia): agenda em linha do tempo, detalhe do
+// atendimento, serviços, horário de trabalho, horários extras e folgas.
+// Só quem está em "donos" chega aqui; a proteção de verdade são as regras do Firestore.
 import { diaISO, somarDias, dataLocal, diaDaSemana, horaTexto, dataTexto } from './agenda.js';
 import {
-  app, esc, reais, duracaoTexto, statusTexto, linkWhats, numeroWhats, telefoneTexto, enviar, erroTela,
-  avisar, pegarAviso, toast, ir, aoSairDaTela,
+  app, esc, reais, duracaoTexto, statusTexto, numeroWhats, telefoneTexto, enviar, erroTela,
+  avisar, pegarAviso, toast, ir, aoSairDaTela, icone,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
+import {
+  abas, maiuscula, quandoTexto, zapLembrete, zapCancelado, zapMarcado,
+} from './painel-comum.js';
 import * as dados from './dados.js';
-
-function abas(atual) {
-  const itens = [['#/painel', 'Agenda'], ['#/painel/servicos', 'Serviços'], ['#/painel/horarios', 'Horários']];
-  return `<nav class="abas">${itens.map(([h, t]) => `<a href="${h}" class="${h === atual ? 'atual' : ''}">${t}</a>`).join('')}</nav>`;
-}
 
 // ---------- agenda ----------
 
-// Guardado entre telas, para voltar ao mesmo dia depois de remarcar
-const vista = { modo: 'dia', dia: diaISO(new Date()), cancelados: false };
+// Guardado entre telas, para voltar ao mesmo dia depois de marcar ou remarcar
+export const vistaAgenda = { modo: 'dia', dia: diaISO(new Date()), cancelados: false };
+const vista = vistaAgenda;
+let recorrenciasRenovadas = false;
 
 function intervalo() {
   if (vista.modo === 'dia') return [vista.dia, somarDias(vista.dia, 1)];
@@ -37,11 +36,12 @@ export function telaAgenda() {
   app.innerHTML = `
     ${abas('#/painel')}
     ${pegarAviso()}
+    <div id="avisos-agenda"></div>
     <div class="barra-agenda">
       <div class="grupo">
-        <button class="btn-mini" data-mover="-1" aria-label="Anterior">‹</button>
+        <button class="btn-mini" data-mover="-1" aria-label="Dia anterior">‹</button>
         <button class="btn-mini" data-hoje>Hoje</button>
-        <button class="btn-mini" data-mover="1" aria-label="Próximo">›</button>
+        <button class="btn-mini" data-mover="1" aria-label="Próximo dia">›</button>
       </div>
       <div class="grupo alternar">
         <button class="btn-mini ${vista.modo === 'dia' ? 'ativo' : ''}" data-modo="dia">Dia</button>
@@ -51,8 +51,13 @@ export function telaAgenda() {
     <h1 class="titulo-agenda">${esc(maiuscula(titulo))}</h1>
     <div class="resumo-dia" id="resumo"></div>
     <label class="check"><input type="checkbox" id="ver-cancelados" ${vista.cancelados ? 'checked' : ''}> Mostrar cancelados</label>
-    <div id="agenda"><p class="carregando">Carregando…</p></div>`;
+    <div id="agenda"><p class="carregando">Carregando…</p></div>
+    <a class="fab" href="#/painel/marcar/dia=${vista.dia}">${icone('mais')} Marcar</a>`;
   primeirosPassos();
+  if (!recorrenciasRenovadas) {
+    recorrenciasRenovadas = true;
+    renovarClientesFixos();
+  }
 
   app.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
     vista.dia = somarDias(vista.dia, Number(b.dataset.mover) * (vista.modo === 'dia' ? 1 : 7));
@@ -63,9 +68,12 @@ export function telaAgenda() {
 
   const elAgenda = app.querySelector('#agenda');
   const elResumo = app.querySelector('#resumo');
-  let ags = [];
+  let ags = null;
+  let dadosDia = null; // expediente, extras e folgas (para a linha do tempo)
   let conhecidos = null; // IDs já vistos, para avisar de agendamento novo
+
   const desenhar = () => {
+    if (!ags || (vista.modo === 'dia' && !dadosDia)) return;
     const visiveis = ags.filter((a) => vista.cancelados || a.status !== 'Cancelado');
     const validos = ags.filter((a) => a.status === 'Agendado' || a.status === 'Concluido');
     elResumo.innerHTML = `
@@ -74,9 +82,8 @@ export function telaAgenda() {
       <div><strong>${ags.filter((a) => a.status === 'Concluido').length}</strong> concluídos</div>`;
 
     if (vista.modo === 'dia') {
-      elAgenda.innerHTML = visiveis.length
-        ? `<div class="lista">${visiveis.map(itemAgenda).join('')}</div>`
-        : '<p class="vazio">Nenhum agendamento neste dia.</p>';
+      elAgenda.innerHTML = linhaDoTempo(vista.dia, visiveis, dadosDia);
+      ligarLinhaDoTempo(elAgenda, vista.dia);
     } else {
       elAgenda.innerHTML = `<div class="semana">${Array.from({ length: 7 }, (_, i) => {
         const d = somarDias(ini, i);
@@ -84,7 +91,7 @@ export function telaAgenda() {
         return `
           <section class="dia-semana ${d === hoje ? 'hoje' : ''}">
             <h2><button class="link" data-abrir-dia="${d}">${esc(maiuscula(dataTexto(dataLocal(d, '12:00'), { weekday: 'long', day: '2-digit', month: '2-digit' })))}</button></h2>
-            ${doDia.length ? `<div class="lista">${doDia.map(itemAgenda).join('')}</div>` : '<p class="vazio">—</p>'}
+            ${doDia.length ? `<div class="lista">${doDia.map(cartaoSemana).join('')}</div>` : '<p class="vazio">—</p>'}
           </section>`;
       }).join('')}</div>`;
       elAgenda.querySelectorAll('[data-abrir-dia]').forEach((b) => b.addEventListener('click', () => {
@@ -93,16 +100,21 @@ export function telaAgenda() {
         telaAgenda.recarregar();
       }));
     }
-    ligarAcoes(elAgenda, ags);
   };
 
   app.querySelector('#ver-cancelados').addEventListener('change', (ev) => { vista.cancelados = ev.target.checked; desenhar(); });
 
-  // Tempo real: a lista atualiza sozinha quando um cliente marca ou cancela
+  if (vista.modo === 'dia') {
+    dados.dadosDoDia(vista.dia)
+      .then((d) => { dadosDia = d; desenhar(); })
+      .catch((e) => { console.error(e); dadosDia = { barbeiro: { horarios: {} }, extras: [], bloqueios: [] }; desenhar(); });
+  }
+
+  // Tempo real: a agenda atualiza sozinha quando um cliente marca ou cancela
   const parar = dados.observarAgenda(dataLocal(ini, '00:00'), dataLocal(fim, '00:00'), (lista) => {
     if (conhecidos) {
       for (const a of lista) {
-        if (!conhecidos.has(a.id) && a.status === 'Agendado') {
+        if (!conhecidos.has(a.id) && a.status === 'Agendado' && a.criadoPor !== 'dono') {
           toast(`Novo agendamento: ${a.clienteNome} · ${a.servicoNome} · ${dataTexto(a.inicio, { day: '2-digit', month: '2-digit' })} ${horaTexto(a.inicio)}`);
         }
       }
@@ -115,6 +127,24 @@ export function telaAgenda() {
 }
 telaAgenda.recarregar = () => ir('#/painel');
 
+// Mantém reservadas as próximas semanas dos clientes fixos (uma vez por visita)
+async function renovarClientesFixos() {
+  let conflitos = [];
+  try {
+    conflitos = await dados.renovarRecorrencias();
+  } catch (e) {
+    console.warn('clientes fixos:', e);
+    return;
+  }
+  const el = app.querySelector('#avisos-agenda');
+  if (!conflitos.length || !el) return;
+  el.innerHTML = `
+    <div class="aviso-amarelo"><strong>${icone('repetir')} Clientes fixos que não couberam na agenda:</strong>
+      <ul>${conflitos.map((c) => `<li>${esc(c.clienteNome)} · ${esc(maiuscula(dataTexto(c.data, { weekday: 'short', day: '2-digit', month: '2-digit' })))} ${horaTexto(c.data)}: ${c.motivo === 'folga' ? 'dia de folga' : 'horário já ocupado'}</li>`).join('')}</ul>
+      Marque essas datas em outro horário, se precisar.
+    </div>`;
+}
+
 // Enquanto faltar serviço ou horário de trabalho, o cliente não consegue marcar: avisa no topo
 async function primeirosPassos() {
   const [servicos, barbeiro] = await Promise.all([
@@ -125,9 +155,9 @@ async function primeirosPassos() {
   const faltaServico = !servicos.length;
   const faltaHorario = !Object.keys(barbeiro.horarios ?? {}).length;
   if (!faltaServico && !faltaHorario) return;
-  const abas = app.querySelector('.abas');
-  if (!abas) return; // já saiu da tela
-  abas.insertAdjacentHTML('afterend', `
+  const el = app.querySelector('#avisos-agenda');
+  if (!el) return; // já saiu da tela
+  el.insertAdjacentHTML('afterbegin', `
     <div class="aviso-amarelo">
       <strong>Antes de abrir para os clientes:</strong>
       <ul>
@@ -138,63 +168,275 @@ async function primeirosPassos() {
     </div>`);
 }
 
-const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// ---------- linha do tempo do dia ----------
 
-function itemAgenda(a) {
-  const passou = a.inicio <= new Date();
-  const zap = linkWhats(
-    `Olá, ${a.clienteNome.split(' ')[0]}! Aqui é da ${BARBEARIA.nome}. Sobre o seu horário de ${a.servicoNome} em ${dataTexto(a.inicio, { day: '2-digit', month: '2-digit' })} às ${horaTexto(a.inicio)}: `,
-    numeroWhats(a.clienteTelefone),
-  );
-  let acoes = '';
-  if (a.status === 'Agendado') {
-    acoes = `
-      <button class="btn-mini ok" data-status="Concluido" data-id="${esc(a.id)}">Concluído</button>
-      <button class="btn-mini" data-status="Faltou" data-id="${esc(a.id)}" ${passou ? '' : 'disabled title="Disponível depois do horário"'}>Faltou</button>
-      <a class="btn-mini" href="#/painel/remarcar/${esc(a.id)}">Remarcar</a>
-      <button class="btn-mini perigo" data-cancelar="${esc(a.id)}">Cancelar</button>`;
-  } else if (a.status !== 'Cancelado') {
-    acoes = `<button class="btn-mini" data-status="Agendado" data-id="${esc(a.id)}">Desfazer</button>`;
+const PX_MIN = 1.6; // altura de 1 minuto na tela (30 min = 48 px)
+const minutosDoDia = (dia, data) => Math.round((data.getTime() - dataLocal(dia, '00:00').getTime()) / 60000);
+const hhmmParaMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const minParaHhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+// Faixas abertas do dia (expediente + horários extras), em minutos desde a meia-noite
+function faixasAbertas(dia, { barbeiro, extras = [] }) {
+  const faixas = (barbeiro?.horarios?.[diaDaSemana(dia)] ?? []).map((p) => [hhmmParaMin(p.inicio), hhmmParaMin(p.fim)]);
+  for (const e of extras) faixas.push([Math.max(0, minutosDoDia(dia, e.inicio)), Math.min(1440, minutosDoDia(dia, e.fim))]);
+  return faixas.sort((a, b) => a[0] - b[0]);
+}
+
+function linhaDoTempo(dia, ags, dadosDia) {
+  const abertas = faixasAbertas(dia, dadosDia);
+  const folgas = (dadosDia.bloqueios ?? []).map((b) => ({
+    de: Math.max(0, minutosDoDia(dia, b.inicio)), ate: Math.min(1440, minutosDoDia(dia, b.fim)), motivo: b.motivo,
+  })).filter((f) => f.ate > f.de);
+
+  // Mostra do começo do expediente (ou do 1º atendimento) até o fim, com uma hora de folga
+  const pontos = [...abertas.flat(), ...ags.flatMap((a) => [minutosDoDia(dia, a.inicio), minutosDoDia(dia, a.fim)])];
+  let de = pontos.length ? Math.min(...pontos) : 8 * 60;
+  let ate = pontos.length ? Math.max(...pontos) : 19 * 60;
+  de = Math.max(0, Math.floor(de / 60) * 60 - 60);
+  ate = Math.min(1440, Math.ceil(ate / 60) * 60 + 60);
+  const y = (m) => (m - de) * PX_MIN;
+
+  // Partes fechadas = tudo que não está aberto
+  const fechadas = [];
+  let cursor = de;
+  for (const [a, b] of abertas) {
+    if (a > cursor) fechadas.push([cursor, Math.min(a, ate)]);
+    cursor = Math.max(cursor, b);
   }
-  const quemCancelou = a.status === 'Cancelado' ? ` pelo ${a.canceladoPor === 'dono' ? 'dono' : 'cliente'}` : '';
+  if (cursor < ate) fechadas.push([cursor, ate]);
+
+  const agoraMin = minutosDoDia(dia, new Date());
+  const ehHoje = dia === diaISO(new Date());
+  const horas = [];
+  for (let m = de; m <= ate; m += 60) horas.push(m);
+
   return `
-    <div class="item-agenda st-${esc(a.status)}">
-      <div class="horario">${horaTexto(a.inicio)}<small>${horaTexto(a.fim)}</small></div>
-      <div class="info">
-        <div><strong>${esc(a.clienteNome)}</strong> <span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}${quemCancelou}</span></div>
-        <div class="det">${esc(a.servicoNome)} · ${duracaoTexto(a.duracaoMin)} · ${reais(a.preco)}</div>
-        ${a.clienteTelefone ? `<div class="det"><a class="tel" href="tel:+${numeroWhats(a.clienteTelefone)}">📞 ${esc(telefoneTexto(a.clienteTelefone))}</a></div>` : ''}
-      </div>
-      <div class="acoes-item">
-        ${acoes}
-        ${a.clienteTelefone ? `<a class="btn-mini whats" href="${zap}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-      </div>
+    <p class="nota dica-agenda">Toque num horário vazio para marcar um cliente.</p>
+    <div class="linha-tempo" style="height:${(ate - de) * PX_MIN}px" data-de="${de}">
+      ${horas.map((m) => `<div class="lt-hora" style="top:${y(m)}px"><span>${minParaHhmm(m)}</span></div>`).join('')}
+      ${fechadas.filter(([a, b]) => b > a).map(([a, b]) => `<div class="lt-fechado" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>Fechado</span></div>`).join('')}
+      ${folgas.map((f) => `<div class="lt-fechado folga" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Folga${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
+      ${ags.map((a) => {
+        const m1 = minutosDoDia(dia, a.inicio);
+        const m2 = minutosDoDia(dia, a.fim);
+        return `
+          <a class="lt-bloco st-${esc(a.status)}" href="#/painel/atendimento/${esc(a.id)}" style="top:${y(m1)}px;height:${Math.max(28, (m2 - m1) * PX_MIN - 2)}px">
+            <span class="lt-linha1">${horaTexto(a.inicio)}–${horaTexto(a.fim)}
+              ${a.confirmado ? `<span class="lt-ok" title="Confirmado">${icone('check')}</span>` : ''}
+              ${a.recorrenciaId ? `<span title="Cliente fixo">${icone('repetir')}</span>` : ''}
+              ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}
+            </span>
+            <span class="lt-linha2"><strong>${esc(a.clienteNome)}</strong> · ${esc(a.servicoNome)}</span>
+          </a>`;
+      }).join('')}
+      ${ehHoje && agoraMin >= de && agoraMin <= ate ? `<div class="lt-agora" style="top:${y(agoraMin)}px"><span>${horaTexto(new Date())}</span></div>` : ''}
     </div>`;
 }
 
-function ligarAcoes(el, ags) {
-  const achar = (id) => ags.find((a) => a.id === id);
-  el.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true;
+function ligarLinhaDoTempo(el, dia) {
+  const linha = el.querySelector('.linha-tempo');
+  if (!linha) return;
+  // Toque num espaço vazio: abre "Marcar horário" já com o dia e a hora
+  linha.addEventListener('click', (ev) => {
+    if (ev.target.closest('.lt-bloco')) return;
+    const r = linha.getBoundingClientRect();
+    const minuto = Number(linha.dataset.de) + (ev.clientY - r.top) / PX_MIN;
+    const hora = minParaHhmm(Math.floor(minuto / 30) * 30);
+    ir(`#/painel/marcar/dia=${dia}&hora=${hora}`);
+  });
+  // Hoje: se a linha do "agora" estiver fora da tela, rola até ela
+  const agora = linha.querySelector('.lt-agora');
+  if (agora && agora.getBoundingClientRect().top > innerHeight - 80) {
+    requestAnimationFrame(() => agora.scrollIntoView({ block: 'center' }));
+  }
+}
+
+function cartaoSemana(a) {
+  return `
+    <a class="item-agenda st-${esc(a.status)}" href="#/painel/atendimento/${esc(a.id)}">
+      <div class="horario">${horaTexto(a.inicio)}<small>${horaTexto(a.fim)}</small></div>
+      <div class="info">
+        <div><strong>${esc(a.clienteNome)}</strong> ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}</div>
+        <div class="det">${esc(a.servicoNome)} · ${reais(a.preco)}${a.recorrenciaId ? ' · cliente fixo' : ''}</div>
+      </div>
+    </a>`;
+}
+
+// ---------- detalhe do atendimento ----------
+
+export async function telaAtendimento(_usuario, id) {
+  app.innerHTML = `${abas('#/painel')}<div class="estreito"><p class="carregando">Carregando…</p></div>`;
+  const caixa = app.querySelector('.estreito');
+  const ag = await dados.getAgendamento(id).catch(() => null);
+  if (!ag) {
+    caixa.innerHTML = '<h1>Atendimento</h1><p class="vazio">Atendimento não encontrado.</p><div class="links"><a href="#/painel">Voltar à agenda</a></div>';
+    return;
+  }
+  const recorrencia = ag.recorrenciaId ? await dados.getRecorrencia(ag.recorrenciaId).catch(() => null) : null;
+  vista.modo = 'dia';
+  vista.dia = diaISO(ag.inicio);
+
+  const agendado = ag.status === 'Agendado';
+  const passou = ag.inicio <= new Date();
+  const lembrete = zapLembrete(ag);
+
+  caixa.innerHTML = `
+    ${pegarAviso()}
+    <p class="kicker">${esc(maiuscula(quandoTexto(ag.inicio)))} · ${horaTexto(ag.inicio)} às ${horaTexto(ag.fim)}</p>
+    <h1>${esc(ag.clienteNome)}</h1>
+    <p class="sub">${esc(ag.servicoNome)} · ${duracaoTexto(ag.duracaoMin)} · ${reais(ag.preco)}
+      <span class="etiqueta ${esc(ag.status)}">${esc(statusTexto(ag.status))}</span></p>
+
+    ${ag.status === 'Cancelado' ? `<p class="aviso-amarelo">Cancelado pelo ${ag.canceladoPor === 'dono' ? 'dono' : 'cliente'}${ag.motivoCancelamento ? `: ${esc(ag.motivoCancelamento)}` : '.'}</p>` : ''}
+
+    <div class="acoes-ficha">
+      ${lembrete && agendado ? `<a class="btn whats" href="${lembrete}" target="_blank" rel="noopener">${icone('conversa')} Lembrete no WhatsApp</a>` : ''}
+      ${ag.clienteTelefone ? `<a class="btn contorno" href="tel:+${numeroWhats(ag.clienteTelefone)}">${icone('telefone')} Ligar ${esc(telefoneTexto(ag.clienteTelefone))}</a>` : '<p class="nota">Cliente sem telefone cadastrado.</p>'}
+      <a class="btn contorno" href="#/painel/cliente/${esc(ag.clienteUid)}">Ver ficha do cliente</a>
+    </div>
+
+    ${agendado ? `
+      <label class="interruptor">
+        <input type="checkbox" id="confirmado" ${ag.confirmado ? 'checked' : ''}>
+        <span class="trilho" aria-hidden="true"></span>
+        <span>Cliente confirmou que vem</span>
+      </label>` : ''}
+
+    <form class="cartao-form" id="form-obs">
+      <label>Observação <textarea name="observacao" rows="2" maxlength="300" placeholder="Ex.: quer o degradê mais baixo">${esc(ag.observacao ?? '')}</textarea></label>
+      <p class="erro" hidden></p>
+      <button class="btn contorno">Salvar observação</button>
+    </form>
+
+    ${agendado ? `
+      <h2>O que aconteceu?</h2>
+      <div class="acoes acoes-3">
+        <button class="btn" data-status="Concluido">${icone('check')} Atendido</button>
+        <button class="btn contorno" data-status="Faltou" ${passou ? '' : 'disabled'}>Faltou</button>
+        <a class="btn contorno" href="#/painel/remarcar/${esc(ag.id)}">Remarcar</a>
+      </div>
+      ${passou ? '' : '<p class="nota">"Faltou" libera depois do horário marcado.</p>'}
+      <button class="btn perigo" id="abrir-cancelar">Cancelar horário</button>
+      <form class="cartao-form" id="form-cancelar" hidden>
+        <h2>Cancelar horário</h2>
+        <label>Motivo (opcional) <input name="motivo" maxlength="120" placeholder="Ex.: cliente pediu para desmarcar"></label>
+        <p class="nota">O horário volta a ficar livre. Depois você pode avisar o cliente no WhatsApp.</p>
+        <p class="erro" hidden></p>
+        <div class="acoes">
+          <button type="button" class="btn contorno" id="voltar-cancelar">Voltar</button>
+          <button class="btn perigo">Cancelar horário</button>
+        </div>
+      </form>` : ''}
+    ${ag.status === 'Concluido' || ag.status === 'Faltou' ? `<button class="btn contorno" data-status="Agendado">Desfazer (voltar para agendado)</button>` : ''}
+
+    ${recorrencia ? `
+      <h2>${icone('repetir')} Cliente fixo</h2>
+      <p class="nota">${recorrencia.ativo ? `Repete ${recorrencia.intervaloSemanas === 1 ? 'toda semana' : 'a cada 15 dias'} neste horário.` : 'Não repete mais.'}</p>
+      ${recorrencia.ativo ? `
+        <button class="btn contorno" id="parar-repetir">Parar de repetir</button>
+        <div class="cartao-form" id="opcoes-parar" hidden>
+          <p><strong>Parar de repetir.</strong> E os próximos horários que já estão reservados para ${esc(ag.clienteNome.split(' ')[0])}?</p>
+          <div class="pilha">
+            <button class="btn perigo" data-parar="cancelar">Cancelar os próximos também</button>
+            <button class="btn contorno" data-parar="manter">Manter os que já estão marcados</button>
+            <button class="btn contorno" data-parar="voltar">Voltar</button>
+          </div>
+        </div>` : ''}` : ''}
+    ${!recorrencia && agendado ? `
+      <h2>Repetir este horário?</h2>
+      <div class="acoes">
+        <button class="btn contorno" data-repetir="1">${icone('repetir')} Toda semana</button>
+        <button class="btn contorno" data-repetir="2">${icone('repetir')} A cada 15 dias</button>
+      </div>` : ''}
+
+    <div class="links"><a href="#/painel">Voltar à agenda</a></div>`;
+
+  const recarregar = (texto) => { if (texto) avisar(texto); ir(`#/painel/atendimento/${ag.id}`); };
+
+  caixa.querySelector('#confirmado')?.addEventListener('change', async (ev) => {
     try {
-      await dados.marcarStatus(achar(b.dataset.id), b.dataset.status);
+      await dados.atualizarAgendamento(ag.id, { confirmado: ev.target.checked });
+      toast(ev.target.checked ? 'Marcado como confirmado.' : 'Confirmação desmarcada.');
     } catch (e) {
       console.error(e);
-      toast('Não foi possível atualizar. Tente de novo.');
+      ev.target.checked = !ev.target.checked;
+      toast('Não foi possível salvar. Tente de novo.');
+    }
+  });
+
+  enviar(caixa.querySelector('#form-obs'), async (f) => {
+    await dados.atualizarAgendamento(ag.id, { observacao: f.observacao.value.trim() });
+    toast('Observação salva.');
+  });
+
+  caixa.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      await dados.marcarStatus(ag, b.dataset.status);
+      recarregar({ Concluido: 'Marcado como atendido.', Faltou: 'Marcado como falta.', Agendado: 'Voltou para agendado.' }[b.dataset.status]);
+    } catch (e) {
+      console.error(e);
+      toast('Não foi possível salvar. Tente de novo.');
       b.disabled = false;
     }
   }));
-  el.querySelectorAll('[data-cancelar]').forEach((b) => b.addEventListener('click', async () => {
-    const a = achar(b.dataset.cancelar);
-    if (!confirm(`Cancelar o horário de ${a.clienteNome} (${a.servicoNome}, ${horaTexto(a.inicio)})? O horário volta a ficar livre.`)) return;
-    b.disabled = true;
+
+  const formCancelar = caixa.querySelector('#form-cancelar');
+  caixa.querySelector('#abrir-cancelar')?.addEventListener('click', (ev) => {
+    ev.currentTarget.hidden = true;
+    formCancelar.hidden = false;
+    formCancelar.motivo.focus();
+  });
+  caixa.querySelector('#voltar-cancelar')?.addEventListener('click', () => {
+    formCancelar.hidden = true;
+    caixa.querySelector('#abrir-cancelar').hidden = false;
+  });
+  if (formCancelar) {
+    enviar(formCancelar, async (f) => {
+      const motivo = f.motivo.value.trim();
+      await dados.cancelar(ag, 'dono', motivo);
+      const zap = zapCancelado(ag, motivo);
+      caixa.innerHTML = `
+        <h1>Horário cancelado</h1>
+        <p class="sucesso">${esc(ag.clienteNome)} · ${esc(ag.servicoNome)} · ${esc(quandoTexto(ag.inicio))} às ${horaTexto(ag.inicio)}. O horário ficou livre.</p>
+        ${zap ? `<a class="btn whats grande" href="${zap}" target="_blank" rel="noopener">${icone('conversa')} Avisar o cliente no WhatsApp</a>` : ''}
+        <div class="links"><a href="#/painel">Voltar à agenda</a></div>`;
+    });
+  }
+
+  const botaoParar = caixa.querySelector('#parar-repetir');
+  const opcoesParar = caixa.querySelector('#opcoes-parar');
+  botaoParar?.addEventListener('click', () => { botaoParar.hidden = true; opcoesParar.hidden = false; });
+  opcoesParar?.querySelectorAll('[data-parar]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.parar === 'voltar') { opcoesParar.hidden = true; botaoParar.hidden = false; return; }
+    const cancelarFuturos = b.dataset.parar === 'cancelar';
+    opcoesParar.querySelectorAll('button').forEach((x) => { x.disabled = true; });
     try {
-      await dados.cancelar(a, 'dono');
-      toast('Agendamento cancelado. Avise o cliente pelo WhatsApp.');
+      const n = await dados.pararRecorrencia(recorrencia.id, cancelarFuturos);
+      recarregar(cancelarFuturos ? `Não repete mais. ${n} ${n === 1 ? 'horário futuro cancelado' : 'horários futuros cancelados'}.` : 'Não repete mais. Os horários já marcados continuam.');
     } catch (e) {
       console.error(e);
-      toast('Não foi possível cancelar. Tente de novo.');
-      b.disabled = false;
+      toast('Não foi possível salvar. Tente de novo.');
+      opcoesParar.querySelectorAll('button').forEach((x) => { x.disabled = false; });
+    }
+  }));
+
+  caixa.querySelectorAll('[data-repetir]').forEach((b) => b.addEventListener('click', async () => {
+    const semanas = Number(b.dataset.repetir);
+    caixa.querySelectorAll('[data-repetir]').forEach((x) => { x.disabled = true; });
+    try {
+      // A recorrência começa na próxima data; este atendimento passa a fazer parte dela
+      const proximo = new Date(ag.inicio.getTime() + semanas * 7 * 86400000);
+      const servico = { id: ag.servicoId, nome: ag.servicoNome, duracaoMin: ag.duracaoMin, preco: ag.preco };
+      const cliente = { id: ag.clienteUid, nome: ag.clienteNome, telefone: ag.clienteTelefone };
+      const r = await dados.criarRecorrencia({ cliente, servico, inicio: proximo, intervaloSemanas: semanas, observacao: ag.observacao ?? '' });
+      await dados.atualizarAgendamento(ag.id, { recorrenciaId: r.id });
+      const falhas = r.conflitos.length ? ` ${r.conflitos.length} ${r.conflitos.length === 1 ? 'data ficou de fora' : 'datas ficaram de fora'} (ocupada ou folga).` : '';
+      recarregar(`Cliente fixo: ${r.criados.length} ${r.criados.length === 1 ? 'data reservada' : 'datas reservadas'}.${falhas}`);
+    } catch (e) {
+      console.error(e);
+      toast('A próxima data já está ocupada. Marque o cliente fixo pelo botão "Marcar".');
+      caixa.querySelectorAll('[data-repetir]').forEach((x) => { x.disabled = false; });
     }
   }));
 }
@@ -216,7 +458,7 @@ export async function telaRemarcar(_usuario, id) {
       <p class="nota">Aqui não há limite de antecedência. Para usar um horário fora do expediente, abra antes um horário extra na aba Horários.</p>
       <div id="passo-data"></div>
       <div id="passo-resumo"></div>
-      <div class="links"><a href="#/painel">Voltar à agenda</a></div>
+      <div class="links"><a href="#/painel/atendimento/${esc(ag.id)}">Voltar</a></div>
     </div>`;
   const elResumo = app.querySelector('#passo-resumo');
   const seletor = seletorHorario(app.querySelector('#passo-data'), {
@@ -238,11 +480,11 @@ export async function telaRemarcar(_usuario, id) {
         seletor.recarregar();
         throw erroTela('Esse horário acabou de ser ocupado. Escolha outro.');
       }
-      const texto = `Olá, ${ag.clienteNome.split(' ')[0]}! Aqui é da ${BARBEARIA.nome}. Seu horário de ${ag.servicoNome} foi remarcado para ${dataTexto(h)} às ${horaTexto(h)}. Qualquer coisa, é só chamar!`;
+      const zap = zapMarcado({ ...ag, inicio: h });
       app.querySelector('.estreito').innerHTML = `
         <h1>Remarcado!</h1>
         <p class="sucesso">${esc(ag.clienteNome)} agora está marcado para ${esc(dataTexto(h))} às ${horaTexto(h)}. O horário antigo foi liberado.</p>
-        ${ag.clienteTelefone ? `<a class="btn whats" href="${linkWhats(texto, numeroWhats(ag.clienteTelefone))}" target="_blank" rel="noopener">Avisar o cliente no WhatsApp</a>` : ''}
+        ${zap ? `<a class="btn whats grande" href="${zap}" target="_blank" rel="noopener">${icone('conversa')} Avisar o cliente no WhatsApp</a>` : ''}
         <div class="links"><a href="#/painel">Voltar à agenda</a></div>`;
       vista.modo = 'dia';
       vista.dia = diaISO(h);

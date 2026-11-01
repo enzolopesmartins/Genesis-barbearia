@@ -34,9 +34,16 @@ await env.withSecurityRulesDisabled(async (ctx) => {
     nome: 'Barbeiro', ativo: true,
     horarios: { seg: EXPEDIENTE, ter: EXPEDIENTE, qua: EXPEDIENTE, qui: EXPEDIENTE, sex: EXPEDIENTE, sab: EXPEDIENTE },
   });
-  await setDoc(doc(db, 'servicos/barba'), { nome: 'Barba', duracaoMin: 30, preco: 40, ativo: true });
-  await setDoc(doc(db, 'servicos/cabelo'), { nome: 'Cabelo', duracaoMin: 30, preco: 40, ativo: true });
-  await setDoc(doc(db, 'servicos/combo'), { nome: 'Barba + Cabelo', duracaoMin: 60, preco: 70, ativo: true });
+  await setDoc(doc(db, 'servicos/barba'), { nome: 'Barba', duracaoMin: 30, preco: 45, ativo: true });
+  await setDoc(doc(db, 'servicos/cabelo'), { nome: 'Cabelo', duracaoMin: 30, preco: 45, ativo: true });
+  await setDoc(doc(db, 'servicos/combo'), { nome: 'Combo Barba + Cabelo', duracaoMin: 60, preco: 90, ativo: true });
+  await setDoc(doc(db, 'servicos/penteado'), { nome: 'Penteado', duracaoMin: 30, preco: 15, ativo: true });
+  // Clientes de exemplo (nomes inventados)
+  for (const [id, nome, telefone, aniversario] of [
+    ['c1', 'Carlos Teste', '(35) 99111-0001', ''],
+    ['c2', 'Marcos Exemplo', '(35) 99111-0002', '1990-' + new Date().toISOString().slice(5, 10)],
+    ['c3', 'José da Silva', '', ''],
+  ]) await setDoc(doc(db, 'clientes', id), { nome, telefone, aniversario, observacao: '', origem: 'painel', criadoEm: new Date() });
 });
 await env.cleanup();
 console.log(`Pronto! Dono: ${DONO.email} / ${DONO.senha}`);

@@ -1,5 +1,4 @@
 // Acesso ao Firebase (Authentication + Firestore), seguindo as seções 8, 9 e 10 do guia.
-// Tem as mesmas funções de dados-demo.js; as telas não sabem qual das duas está em uso.
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile,
@@ -28,7 +27,7 @@ async function montarUsuario(u) {
     getDoc(doc(db, 'usuarios', u.uid)).catch(() => null),
     getDoc(doc(db, 'donos', u.uid)).catch(() => null),
   ]);
-  return {
+  const usuario = {
     uid: u.uid,
     email: u.email,
     nome: u.displayName ?? '',
@@ -36,6 +35,20 @@ async function montarUsuario(u) {
     ...perfil?.data(),
     dono: Boolean(dono?.exists()),
   };
+  if (!usuario.dono) garantirFicha(usuario);
+  return usuario;
+}
+
+// Todo cliente do site tem uma ficha em "clientes" (o dono vê na lista de clientes).
+// Contas criadas antes da lista existir ganham a ficha no próximo acesso.
+async function garantirFicha({ uid, nome, telefone, email }) {
+  if (!nome) return;
+  try {
+    const ficha = await getDoc(doc(db, 'clientes', uid));
+    if (!ficha.exists()) await setDoc(doc(db, 'clientes', uid), { nome, telefone, email, origem: 'site', criadoEm: Timestamp.now() });
+  } catch (e) {
+    console.warn('ficha do cliente:', e);
+  }
 }
 
 async function avisar() {
@@ -65,6 +78,7 @@ export async function criarConta({ nome, telefone, email, senha }) {
     const { user } = await createUserWithEmailAndPassword(auth, email, senha);
     await updateProfile(user, { displayName: nome });
     await setDoc(doc(db, 'usuarios', user.uid), { nome, telefone, email, criadoEm: Timestamp.now() });
+    await setDoc(doc(db, 'clientes', user.uid), { nome, telefone, email, origem: 'site', criadoEm: Timestamp.now() });
   } finally {
     criandoConta = false;
   }
@@ -76,6 +90,7 @@ export const sair = () => signOut(auth);
 
 export async function atualizarPerfil(uid, { nome, telefone }) {
   await updateDoc(doc(db, 'usuarios', uid), { nome, telefone });
+  await updateDoc(doc(db, 'clientes', uid), { nome, telefone }).catch((e) => console.warn('ficha do cliente:', e));
   await updateProfile(auth.currentUser, { displayName: nome });
   await avisar();
 }
@@ -160,7 +175,8 @@ const blocosDe = (inicioMs, fimMs) => {
 
 // Coloca no lote o agendamento novo e um slot para cada bloco de 30 min.
 // "pular" = blocos que já são deste cliente (remarcar para um horário que encosta no antigo)
-function criarNoLote(lote, cliente, servico, inicioMs, pular = new Set()) {
+// "extras" = campos a mais (observação, recorrência...)
+function criarNoLote(lote, cliente, servico, inicioMs, pular = new Set(), extras = {}) {
   const fimMs = inicioMs + servico.duracaoMin * 60 * 1000;
   const agRef = doc(collection(db, 'agendamentos'));
   lote.set(agRef, {
@@ -176,6 +192,7 @@ function criarNoLote(lote, cliente, servico, inicioMs, pular = new Set()) {
     fim: Timestamp.fromMillis(fimMs),
     status: 'Agendado',
     criadoEm: Timestamp.now(),
+    ...extras,
   });
   for (const ms of blocosDe(inicioMs, fimMs)) {
     if (pular.has(ms)) continue;
@@ -186,11 +203,12 @@ function criarNoLote(lote, cliente, servico, inicioMs, pular = new Set()) {
       agendamentoId: agRef.id,
     });
   }
+  return agRef;
 }
 
 // Cancela no lote e libera os slots (menos os que o novo horário vai reaproveitar)
-function cancelarNoLote(lote, ag, quem, manter = new Set()) {
-  lote.update(doc(db, 'agendamentos', ag.id), { status: 'Cancelado', canceladoPor: quem });
+function cancelarNoLote(lote, ag, quem, manter = new Set(), motivo = '') {
+  lote.update(doc(db, 'agendamentos', ag.id), { status: 'Cancelado', canceladoPor: quem, ...(motivo ? { motivoCancelamento: motivo } : {}) });
   for (const ms of blocosDe(ag.inicio.getTime(), ag.fim.getTime())) {
     if (!manter.has(ms)) lote.delete(doc(db, 'slots', slotId(ag.barbeiroId, ms)));
   }
@@ -212,9 +230,9 @@ export async function getAgendamento(id) {
   return snap.exists() ? comDatas(snap) : null;
 }
 
-export async function cancelar(ag, quem = 'cliente') {
+export async function cancelar(ag, quem = 'cliente', motivo = '') {
   const lote = writeBatch(db);
-  cancelarNoLote(lote, ag, quem);
+  cancelarNoLote(lote, ag, quem, new Set(), motivo);
   await lote.commit();
 }
 
@@ -230,7 +248,10 @@ export async function remarcar(ag, novoInicio, quem = 'cliente') {
   cancelarNoLote(lote, ag, quem, emComum);
   const cliente = { uid: ag.clienteUid, nome: ag.clienteNome, telefone: ag.clienteTelefone };
   const servico = { id: ag.servicoId, nome: ag.servicoNome, duracaoMin: ag.duracaoMin, preco: ag.preco };
-  criarNoLote(lote, cliente, servico, novoMs, emComum);
+  // Observação e cliente fixo continuam valendo no horário novo
+  const extras = Object.fromEntries(Object.entries({ observacao: ag.observacao, recorrenciaId: ag.recorrenciaId, criadoPor: ag.criadoPor })
+    .filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  criarNoLote(lote, cliente, servico, novoMs, emComum, extras);
   await lote.commit();
 }
 
@@ -243,4 +264,148 @@ export function observarAgenda(inicio, fim, cb) {
   const q = query(collection(db, 'agendamentos'),
     where('inicio', '>=', ts(inicio)), where('inicio', '<', ts(fim)), orderBy('inicio'));
   return onSnapshot(q, (snap) => cb(snap.docs.map(comDatas)), (e) => console.error('agenda:', e));
+}
+
+// Observação, "confirmado" e outros detalhes do atendimento (só o dono)
+export async function atualizarAgendamento(id, campos) {
+  await updateDoc(doc(db, 'agendamentos', id), campos);
+}
+
+// O dono marca para quem ligou ou mandou WhatsApp: sem limite de antecedência
+// e em qualquer horário livre (as regras deixam o dono criar para qualquer cliente)
+export async function agendarPeloDono({ cliente, servico, inicio, observacao = '', recorrenciaId = null }) {
+  const lote = writeBatch(db);
+  const extras = { criadoPor: 'dono', confirmado: false };
+  if (observacao) extras.observacao = observacao;
+  if (recorrenciaId) extras.recorrenciaId = recorrenciaId;
+  const ref = criarNoLote(lote, { uid: cliente.id, nome: cliente.nome, telefone: cliente.telefone ?? '' }, servico, inicio.getTime(), new Set(), extras);
+  await lote.commit(); // falha se o horário já estiver ocupado
+  return ref.id;
+}
+
+// ---------- clientes ----------
+
+export async function listarClientes() {
+  const snap = await getDocs(collection(db, 'clientes'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+export async function getCliente(id) {
+  const snap = await getDoc(doc(db, 'clientes', id));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+// Cria (sem id) ou atualiza a ficha. Devolve o id.
+export async function salvarCliente({ id, nome, telefone, aniversario = '', observacao = '' }) {
+  const dados = { nome, telefone, aniversario, observacao };
+  if (id) {
+    await updateDoc(doc(db, 'clientes', id), dados);
+    return id;
+  }
+  const ref = await addDoc(collection(db, 'clientes'), { ...dados, origem: 'painel', criadoEm: Timestamp.now() });
+  return ref.id;
+}
+
+export async function historicoCliente(id) {
+  const snap = await getDocs(query(collection(db, 'agendamentos'), where('clienteUid', '==', id), orderBy('inicio')));
+  return snap.docs.map(comDatas).reverse();
+}
+
+// ---------- clientes fixos (recorrência) ----------
+
+const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
+const RESERVAR_DIAS = 84; // deixa reservadas as próximas 12 semanas
+
+// Reserva as datas de um cliente fixo entre "desde" e "ate". Datas ocupadas ou em folga
+// são puladas e devolvidas em "conflitos" para o dono ver.
+async function gerarOcorrencias(rec, desde, ate) {
+  const [jaMarcados, folgas] = await Promise.all([
+    getDocs(query(collection(db, 'agendamentos'), where('recorrenciaId', '==', rec.id))),
+    listarBloqueios(),
+  ]);
+  const existentes = new Set(jaMarcados.docs.filter((d) => d.data().status !== 'Cancelado').map((d) => d.data().inicio.toMillis()));
+  const passo = rec.intervaloSemanas * SEMANA_MS;
+  const criados = [];
+  const conflitos = [];
+  let ultimo = null;
+  for (let t = desde.getTime(); t <= ate.getTime(); t += passo) {
+    ultimo = t;
+    if (existentes.has(t)) continue;
+    const inicio = new Date(t);
+    const fim = new Date(t + rec.servico.duracaoMin * 60000);
+    if (folgas.some((b) => b.inicio < fim && b.fim > inicio)) {
+      conflitos.push({ data: inicio, motivo: 'folga' });
+      continue;
+    }
+    try {
+      await agendarPeloDono({
+        cliente: { id: rec.clienteId, nome: rec.clienteNome, telefone: rec.clienteTelefone },
+        servico: rec.servico, inicio, observacao: rec.observacao, recorrenciaId: rec.id,
+      });
+      criados.push(inicio);
+    } catch {
+      conflitos.push({ data: inicio, motivo: 'ocupado' });
+    }
+  }
+  if (ultimo !== null) await updateDoc(doc(db, 'recorrencias', rec.id), { geradoAte: Timestamp.fromMillis(ultimo) });
+  return { criados, conflitos };
+}
+
+export async function criarRecorrencia({ cliente, servico, inicio, intervaloSemanas, observacao = '' }) {
+  const ref = doc(collection(db, 'recorrencias'));
+  const rec = {
+    clienteId: cliente.id,
+    clienteNome: cliente.nome,
+    clienteTelefone: cliente.telefone ?? '',
+    servico: { id: servico.id, nome: servico.nome, duracaoMin: servico.duracaoMin, preco: servico.preco },
+    primeiro: ts(inicio),
+    intervaloSemanas,
+    observacao,
+    ativo: true,
+    criadoEm: Timestamp.now(),
+  };
+  await setDoc(ref, rec);
+  // O primeiro horário precisa dar certo; se já estiver ocupado, nada fica criado pela metade
+  try {
+    await agendarPeloDono({ cliente, servico, inicio, observacao, recorrenciaId: ref.id });
+  } catch (e) {
+    await deleteDoc(ref);
+    throw e;
+  }
+  const resultado = await gerarOcorrencias({ id: ref.id, ...rec }, inicio, new Date(Date.now() + RESERVAR_DIAS * 86400000));
+  resultado.criados.unshift(inicio);
+  return { id: ref.id, ...resultado };
+}
+
+// Chamado ao abrir a agenda: mantém sempre ~12 semanas reservadas para cada cliente fixo
+export async function renovarRecorrencias() {
+  const snap = await getDocs(query(collection(db, 'recorrencias'), where('ativo', '==', true)));
+  const limite = new Date(Date.now() + RESERVAR_DIAS * 86400000);
+  const conflitos = [];
+  for (const d of snap.docs) {
+    const rec = { id: d.id, ...d.data() };
+    const passo = rec.intervaloSemanas * SEMANA_MS;
+    let proximo = (rec.geradoAte ?? rec.primeiro).toMillis() + passo;
+    // Se ficou muito tempo sem abrir a agenda, recomeça a partir de hoje, no mesmo ritmo
+    while (proximo < Date.now()) proximo += passo;
+    if (proximo > limite.getTime()) continue;
+    const r = await gerarOcorrencias(rec, new Date(proximo), limite);
+    conflitos.push(...r.conflitos.map((c) => ({ ...c, clienteNome: rec.clienteNome })));
+  }
+  return conflitos;
+}
+
+export async function getRecorrencia(id) {
+  const snap = await getDoc(doc(db, 'recorrencias', id));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+// Para de repetir e, se pedido, cancela os horários futuros já reservados
+export async function pararRecorrencia(id, cancelarFuturos) {
+  await updateDoc(doc(db, 'recorrencias', id), { ativo: false });
+  if (!cancelarFuturos) return 0;
+  const snap = await getDocs(query(collection(db, 'agendamentos'), where('recorrenciaId', '==', id)));
+  const futuros = snap.docs.map(comDatas).filter((a) => a.status === 'Agendado' && a.inicio > new Date());
+  for (const a of futuros) await cancelar(a, 'dono', 'Cliente fixo encerrado');
+  return futuros.length;
 }

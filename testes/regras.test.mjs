@@ -285,3 +285,41 @@ test('cliente só lê e altera o próprio perfil', async () => {
   await assertFails(getDoc(doc(beto(), 'usuarios/ana')));
   await assertFails(setDoc(doc(beto(), 'usuarios/ana'), { nome: 'Hacker' }));
 });
+
+// ---------- clientes e clientes fixos ----------
+
+test('cliente do site cria a própria ficha só com nome, telefone e e-mail', async () => {
+  await assertSucceeds(setDoc(doc(ana(), 'clientes/ana'), { nome: 'Ana', telefone: '(35) 99999-0000', email: 'a@a.test', origem: 'site', criadoEm: Timestamp.now() }));
+  await assertSucceeds(updateDoc(doc(ana(), 'clientes/ana'), { nome: 'Ana Maria' }));
+  await assertFails(updateDoc(doc(ana(), 'clientes/ana'), { observacao: 'cliente vip' }));
+  await assertFails(setDoc(doc(beto(), 'clientes/beto'), { nome: 'Beto', origem: 'painel' }));
+  await assertFails(setDoc(doc(beto(), 'clientes/ana'), { nome: 'Hacker', telefone: '1', email: 'x', origem: 'site', criadoEm: Timestamp.now() }));
+});
+
+test('cliente não vê a lista de clientes nem a ficha de outra pessoa', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'clientes/ana'), { nome: 'Ana', telefone: '1' }));
+  await assertSucceeds(getDoc(doc(ana(), 'clientes/ana')));
+  await assertFails(getDoc(doc(beto(), 'clientes/ana')));
+  await assertFails(getDocs(collection(beto(), 'clientes')));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'clientes')));
+});
+
+test('dono cadastra, edita e lista clientes', async () => {
+  const db = dono();
+  const ref = await assertSucceeds(addDoc(collection(db, 'clientes'), { nome: 'Cliente do balcão', telefone: '(35) 98888-0000', origem: 'painel' }));
+  await assertSucceeds(updateDoc(ref, { aniversario: '1990-05-10', observacao: 'gosta de degradê baixo' }));
+  await assertSucceeds(getDocs(collection(db, 'clientes')));
+});
+
+test('dono marca horário para cliente sem conta (sem limite de 3h30)', async () => {
+  const db = dono();
+  const ag = lotar(db, 'cliente-do-balcao', SERV.barba, daqui(1), { extra: { criadoPor: 'dono', observacao: 'ligou' } });
+  await assertSucceeds(ag.lote.commit());
+  await assertSucceeds(updateDoc(doc(db, 'agendamentos', ag.id), { confirmado: true, observacao: 'confirmou no zap' }));
+});
+
+test('só o dono mexe nos clientes fixos (recorrência)', async () => {
+  await assertSucceeds(setDoc(doc(dono(), 'recorrencias/r1'), { clienteId: 'x', ativo: true }));
+  await assertFails(getDoc(doc(ana(), 'recorrencias/r1')));
+  await assertFails(setDoc(doc(ana(), 'recorrencias/r2'), { clienteId: 'ana', ativo: true }));
+});

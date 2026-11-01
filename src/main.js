@@ -7,6 +7,8 @@ import { esc, linkWhats, limparTela, guardarDestino, pegarDestino } from './ui.j
 import { telaVitrine } from './vitrine.js';
 import * as cliente from './cliente.js';
 import * as painel from './painel.js';
+import * as marcar from './painel-marcar.js';
+import * as clientesPainel from './painel-clientes.js';
 import * as dados from './dados.js';
 
 let usuario = null;
@@ -30,6 +32,11 @@ const DO_CLIENTE = {
 };
 const DO_DONO = {
   '#/painel': painel.telaAgenda,
+  '#/painel/atendimento/': painel.telaAtendimento,
+  '#/painel/marcar': marcar.telaMarcar,
+  '#/painel/marcar/': marcar.telaMarcar,
+  '#/painel/clientes': clientesPainel.telaClientes,
+  '#/painel/cliente/': clientesPainel.telaCliente,
   '#/painel/servicos': painel.telaServicos,
   '#/painel/horarios': painel.telaHorarios,
   '#/painel/remarcar/': painel.telaRemarcar,
@@ -110,7 +117,6 @@ document.getElementById('marca').innerHTML = (() => {
   return `${logo}<span>${esc(primeiro)}${resto.length ? ` <small>${esc(resto.join(' '))}</small>` : ''}</span>`;
 })();
 document.title = `${BARBEARIA.nome} | Agende seu horário`;
-document.getElementById('aviso-demo').hidden = !dados.modoDemo;
 rodape();
 
 window.addEventListener('hashchange', render);

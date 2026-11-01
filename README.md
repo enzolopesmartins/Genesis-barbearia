@@ -19,9 +19,12 @@ barbearia (Firebase)".
 **Cliente:** entrar / criar conta, início com meus agendamentos, novo agendamento,
 remarcar, cancelar, perfil e política de privacidade.
 
-**Painel do dono** (`/painel`, só para quem está na coleção `donos`): agenda do dia e da
-semana em tempo real com Concluído / Faltou / Remarcar / Cancelar / WhatsApp do cliente,
-cadastro de serviços, horário de trabalho, horários extras e folgas.
+**Painel do dono** (`/painel`, só para quem está na coleção `donos`): agenda em linha do
+tempo (dia) e lista (semana) em tempo real; marcar horário para quem ligou (cliente da lista
+ou novo, também fora do expediente); clientes fixos (toda semana / a cada 15 dias, sempre 12
+semanas reservadas); detalhe do atendimento com lembrete no WhatsApp, confirmado, observação,
+atendido / faltou / remarcar / cancelar com motivo; lista de clientes com busca, aniversário e
+ficha com histórico; serviços, horário de trabalho, horários extras e folgas.
 
 ## Rodar no computador
 
@@ -30,8 +33,9 @@ npm install
 npm run dev
 ```
 
-Sem o arquivo `.env.local`, o site roda em **modo demonstração**: os dados ficam só no
-navegador. Conta de dono para testar o painel: `dono@barbearia.test` / `dono123`.
+O site usa o Firebase configurado no `.env.local` (copie o `.env.example`). Para testar sem
+mexer nos dados reais, use o Firebase de teste (abaixo). Conta de dono no teste:
+`dono@barbearia.test` / `dono123`.
 
 ## Testar com o Firebase de teste (no próprio computador)
 
@@ -75,12 +79,14 @@ Regras do banco: `npx firebase deploy --only firestore`.
 | --- | --- |
 | `src/config.js` | Nome, WhatsApp e endereço da barbearia, antecedência e fuso |
 | `src/agenda.js` | Cálculo dos horários livres (sem Firebase) |
-| `src/dados.js` | Escolhe entre Firebase e modo demonstração |
-| `src/dados-demo.js` | Dados de demonstração (localStorage) |
+| `src/dados.js` | Ponto único de acesso aos dados (usa o Firebase) |
 | `src/dados-firebase.js` | Acesso ao Firebase (login, agenda em tempo real, cadastros) |
 | `src/main.js` | Rotas: decide entre área do cliente e painel |
 | `src/cliente.js` | Telas do cliente: login, início, novo agendamento, remarcar, perfil, privacidade |
-| `src/painel.js` | Painel do dono: agenda (dia/semana), serviços, horários, extras e folgas |
+| `src/painel.js` | Painel do dono: agenda em linha do tempo, detalhe do atendimento, remarcar, serviços, horários, extras e folgas |
+| `src/painel-marcar.js` | Dono marca horário (cliente da lista ou novo, fora do expediente, cliente fixo) |
+| `src/painel-clientes.js` | Lista de clientes com busca e ficha do cliente (histórico, WhatsApp) |
+| `src/painel-comum.js` | Abas do painel, textos de data e mensagens prontas de WhatsApp |
 | `src/seletor.js` | Escolha de dia e horário (usado no agendar e no remarcar) |
 | `src/ui.js` | Utilidades de tela (formatação, WhatsApp, avisos) |
 | `public/` | Ícone e manifesto (adicionar à tela inicial do celular) |

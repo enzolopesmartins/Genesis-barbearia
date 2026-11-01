@@ -56,6 +56,23 @@ service cloud.firestore {
       allow read, write: if logado() && request.auth.uid == uid;
     }
 
+    // Ficha de clientes: o dono cadastra e vê todos. Quem cria conta pelo site
+    // cria e corrige só a própria ficha (nome e telefone), e não vê as dos outros.
+    match /clientes/{id} {
+      allow read, write: if ehDono();
+      allow read: if logado() && request.auth.uid == id;
+      allow create: if logado() && request.auth.uid == id
+        && request.resource.data.keys().hasOnly(['nome', 'telefone', 'email', 'origem', 'criadoEm'])
+        && request.resource.data.origem == 'site';
+      allow update: if logado() && request.auth.uid == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone']);
+    }
+
+    // Clientes fixos (toda semana / a cada 15 dias): só o dono
+    match /recorrencias/{id} {
+      allow read, write: if ehDono();
+    }
+
     // Serviços são públicos: o visitante vê preços antes de criar conta
     match /servicos/{id} {
       allow read: if true;
