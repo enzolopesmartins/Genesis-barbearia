@@ -15,8 +15,9 @@ import * as dados from './dados.js';
 
 // ---------- agenda ----------
 
-// Guardado entre telas, para voltar ao mesmo dia depois de marcar ou remarcar
-export const vistaAgenda = { modo: 'dia', dia: diaISO(new Date()), cancelados: false };
+// Guardado entre telas, para voltar ao mesmo dia depois de marcar ou remarcar.
+// formato: 'lista' (padrão, simples) ou 'grade' (linha do tempo do dia)
+export const vistaAgenda = { dia: diaISO(new Date()), formato: 'lista', cancelados: false };
 const vista = vistaAgenda;
 let recorrenciasRenovadas = false;
 // Observações das fichas dos clientes (ex.: "alergia a X"): mostradas com um aviso na agenda
@@ -24,90 +25,100 @@ let observacoes = new Map();
 let observacoesCarregadas = false;
 export const esquecerObservacoes = () => { observacoesCarregadas = false; };
 
-function intervalo() {
-  if (vista.modo === 'dia') return [vista.dia, somarDias(vista.dia, 1)];
-  // Semana de segunda a domingo
-  const seg = somarDias(vista.dia, -((['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'].indexOf(diaDaSemana(vista.dia)) + 6) % 7));
-  return [seg, somarDias(seg, 7)];
+// Fileira de dias: uma semana para trás e um mês e meio para frente
+function fileiraDeDias() {
+  const hoje = diaISO(new Date());
+  const dias = Array.from({ length: 52 }, (_, i) => somarDias(hoje, i - 7));
+  if (!dias.includes(vista.dia)) dias.push(vista.dia);
+  return `
+    <div class="fileira-dias" role="tablist" aria-label="Escolher o dia">
+      ${dias.map((d) => {
+        const data = dataLocal(d, '12:00');
+        const sel = d === vista.dia;
+        return `<button type="button" role="tab" aria-selected="${sel}" class="fd-dia ${sel ? 'selecionada' : ''} ${d === hoje ? 'hoje' : ''} ${d < hoje ? 'passado' : ''}" data-dia="${d}">
+          <span class="fd-mes">${d === hoje ? 'Hoje' : dataTexto(data, { month: 'short' }).replace('.', '')}</span>
+          <span class="fd-num">${dataTexto(data, { day: 'numeric' })}</span>
+          <span class="fd-sem">${dataTexto(data, { weekday: 'short' }).replace('.', '')}</span>
+        </button>`;
+      }).join('')}
+    </div>`;
 }
 
 export function telaAgenda() {
-  const [ini, fim] = intervalo();
+  const ini = vista.dia;
+  const fim = somarDias(vista.dia, 1);
   const hoje = diaISO(new Date());
-  const titulo = vista.modo === 'dia'
-    ? (vista.dia === hoje ? 'Hoje, ' : '') + dataTexto(dataLocal(vista.dia, '12:00'))
-    : `Semana de ${dataTexto(dataLocal(ini, '12:00'), { day: '2-digit', month: '2-digit' })} a ${dataTexto(dataLocal(somarDias(fim, -1), '12:00'), { day: '2-digit', month: '2-digit' })}`;
+  const titulo = vista.dia === hoje ? 'Hoje' : maiuscula(dataTexto(dataLocal(vista.dia, '12:00'), { weekday: 'long', day: '2-digit', month: 'long' }));
 
   app.innerHTML = `
-    ${abas('#/painel')}
+    ${abas('#/painel', `#/painel/marcar/dia=${vista.dia}`)}
     ${pegarAviso()}
     <div id="avisos-agenda"></div>
-    <div class="barra-agenda">
-      <div class="grupo">
-        <button class="btn-mini" data-mover="-1" aria-label="Dia anterior">‹</button>
-        <button class="btn-mini" data-hoje>Hoje</button>
-        <button class="btn-mini" data-mover="1" aria-label="Próximo dia">›</button>
-      </div>
-      <div class="grupo alternar">
-        <button class="btn-mini ${vista.modo === 'dia' ? 'ativo' : ''}" data-modo="dia">Dia</button>
-        <button class="btn-mini ${vista.modo === 'semana' ? 'ativo' : ''}" data-modo="semana">Semana</button>
+    <div class="agenda-topo">
+      <h1>Agenda</h1>
+      <div class="alternar-formato" role="group" aria-label="Como mostrar">
+        <button type="button" class="${vista.formato === 'lista' ? 'ativo' : ''}" data-formato="lista" aria-pressed="${vista.formato === 'lista'}">${icone('menu')} Lista</button>
+        <button type="button" class="${vista.formato === 'grade' ? 'ativo' : ''}" data-formato="grade" aria-pressed="${vista.formato === 'grade'}">${icone('relogio')} Grade</button>
       </div>
     </div>
-    <h1 class="titulo-agenda">${esc(maiuscula(titulo))}</h1>
-    <div class="resumo-dia" id="resumo"></div>
-    <label class="check"><input type="checkbox" id="ver-cancelados" ${vista.cancelados ? 'checked' : ''}> Mostrar cancelados</label>
-    <div id="agenda"><p class="carregando">Carregando…</p></div>
-    <a class="fab" href="#/painel/marcar/dia=${vista.dia}">${icone('mais')} Marcar</a>`;
+    ${fileiraDeDias()}
+    <div class="agenda-dia">
+      <p class="agenda-titulo-dia"><strong>${esc(titulo)}</strong> <span id="resumo"></span></p>
+      <div id="agenda"><p class="carregando">Carregando…</p></div>
+    </div>`;
   primeirosPassos();
   if (!recorrenciasRenovadas) {
     recorrenciasRenovadas = true;
     renovarClientesFixos();
   }
 
-  app.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', () => {
-    vista.dia = somarDias(vista.dia, Number(b.dataset.mover) * (vista.modo === 'dia' ? 1 : 7));
+  // Deixa o dia escolhido no meio da fileira (só rola a fileira, não a página)
+  const fileira = app.querySelector('.fileira-dias');
+  const sel = fileira.querySelector('.selecionada');
+  if (sel) fileira.scrollLeft = sel.offsetLeft - fileira.clientWidth / 2 + sel.clientWidth / 2;
+  fileira.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
+    vista.dia = b.dataset.dia;
     telaAgenda.recarregar();
   }));
-  app.querySelector('[data-hoje]').addEventListener('click', () => { vista.dia = hoje; telaAgenda.recarregar(); });
-  app.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { vista.modo = b.dataset.modo; telaAgenda.recarregar(); }));
+  app.querySelectorAll('[data-formato]').forEach((b) => b.addEventListener('click', () => {
+    vista.formato = b.dataset.formato;
+    telaAgenda.recarregar();
+  }));
 
   const elAgenda = app.querySelector('#agenda');
   const elResumo = app.querySelector('#resumo');
   let ags = null;
-  let dadosDia = null; // expediente, extras e folgas (para a linha do tempo)
+  let dadosDia = null; // expediente, extras e folgas (para a grade)
   let conhecidos = null; // IDs já vistos, para avisar de agendamento novo
 
   const desenhar = () => {
-    if (!ags || (vista.modo === 'dia' && !dadosDia)) return;
-    const visiveis = ags.filter((a) => vista.cancelados || a.status !== 'Cancelado');
-    const validos = ags.filter((a) => a.status === 'Agendado' || a.status === 'Concluido');
-    elResumo.innerHTML = `
-      <div><strong>${validos.length}</strong> ${validos.length === 1 ? 'atendimento' : 'atendimentos'}</div>
-      <div><strong>${reais(validos.reduce((s, a) => s + a.preco, 0))}</strong> previsto</div>
-      <div><strong>${ags.filter((a) => a.status === 'Concluido').length}</strong> concluídos</div>`;
+    if (!ags || (vista.formato === 'grade' && !dadosDia)) return;
+    const cancelados = ags.filter((a) => a.status === 'Cancelado');
+    const ativos = ags.filter((a) => a.status !== 'Cancelado');
+    const visiveis = vista.cancelados ? ags : ativos;
+    elResumo.textContent = ativos.length
+      ? `· ${ativos.length} ${ativos.length === 1 ? 'atendimento' : 'atendimentos'} · ${reais(ativos.filter((a) => a.status !== 'Faltou').reduce((s, a) => s + a.preco, 0))}`
+      : '';
 
-    if (vista.modo === 'dia') {
+    if (!ativos.length && !vista.cancelados) {
+      elAgenda.innerHTML = `
+        <div class="dia-vazio">
+          <span class="dv-icone">${icone('calendario')}</span>
+          <p>Nenhum agendamento neste dia</p>
+          <a class="btn contorno" href="#/painel/marcar/dia=${vista.dia}">${icone('mais')} Criar agendamento</a>
+        </div>`;
+    } else if (vista.formato === 'grade') {
       elAgenda.innerHTML = linhaDoTempo(vista.dia, visiveis, dadosDia);
       ligarLinhaDoTempo(elAgenda, vista.dia);
     } else {
-      elAgenda.innerHTML = `<div class="semana">${Array.from({ length: 7 }, (_, i) => {
-        const d = somarDias(ini, i);
-        const doDia = visiveis.filter((a) => diaISO(a.inicio) === d);
-        return `
-          <section class="dia-semana ${d === hoje ? 'hoje' : ''}">
-            <h2><button class="link" data-abrir-dia="${d}">${esc(maiuscula(dataTexto(dataLocal(d, '12:00'), { weekday: 'long', day: '2-digit', month: '2-digit' })))}</button></h2>
-            ${doDia.length ? `<div class="lista">${doDia.map(cartaoSemana).join('')}</div>` : '<p class="vazio">—</p>'}
-          </section>`;
-      }).join('')}</div>`;
-      elAgenda.querySelectorAll('[data-abrir-dia]').forEach((b) => b.addEventListener('click', () => {
-        vista.modo = 'dia';
-        vista.dia = b.dataset.abrirDia;
-        telaAgenda.recarregar();
-      }));
+      elAgenda.innerHTML = `<div class="lista-ag">${visiveis.map(cartaoLista).join('')}</div>`;
+    }
+    if (cancelados.length) {
+      elAgenda.insertAdjacentHTML('beforeend', `
+        <button type="button" class="link pequeno" id="ver-cancelados">${vista.cancelados ? 'Esconder cancelados' : `Ver ${cancelados.length} ${cancelados.length === 1 ? 'cancelado' : 'cancelados'}`}</button>`);
+      elAgenda.querySelector('#ver-cancelados').addEventListener('click', () => { vista.cancelados = !vista.cancelados; desenhar(); });
     }
   };
-
-  app.querySelector('#ver-cancelados').addEventListener('change', (ev) => { vista.cancelados = ev.target.checked; desenhar(); });
 
   if (!observacoesCarregadas) {
     observacoesCarregadas = true;
@@ -116,7 +127,7 @@ export function telaAgenda() {
       .catch(() => { observacoesCarregadas = false; });
   }
 
-  if (vista.modo === 'dia') {
+  if (vista.formato === 'grade') {
     dados.dadosDoDia(vista.dia)
       .then((d) => { dadosDia = d; desenhar(); })
       .catch((e) => { console.error(e); dadosDia = { barbeiro: { horarios: {} }, extras: [], bloqueios: [] }; desenhar(); });
@@ -127,7 +138,7 @@ export function telaAgenda() {
     if (conhecidos) {
       for (const a of lista) {
         if (!conhecidos.has(a.id) && a.status === 'Agendado' && a.criadoPor !== 'dono') {
-          toast(`Novo agendamento: ${a.clienteNome} · ${a.servicoNome} · ${dataTexto(a.inicio, { day: '2-digit', month: '2-digit' })} ${horaTexto(a.inicio)}`);
+          toast(`Novo agendamento: ${a.clienteNome} · ${a.servicoNome} · ${horaTexto(a.inicio)}`);
         }
       }
     }
@@ -138,6 +149,25 @@ export function telaAgenda() {
   aoSairDaTela(parar);
 }
 telaAgenda.recarregar = () => ir('#/painel');
+
+// Um atendimento na lista do dia: horário, cliente, serviço e situação
+function cartaoLista(a) {
+  const obs = observacoes.get(a.clienteUid);
+  return `
+    <a class="cartao-ag st-${esc(a.status)}" href="#/painel/atendimento/${esc(a.id)}">
+      <span class="ca-hora"><strong>${horaTexto(a.inicio)}</strong><small>${horaTexto(a.fim)}</small></span>
+      <span class="ca-info">
+        <strong>${esc(a.clienteNome)}</strong>
+        <span class="det">${esc(a.servicoNome)} · ${reais(a.preco)}</span>
+        ${obs ? `<span class="ca-obs">${icone('alerta')} ${esc(obs)}</span>` : ''}
+      </span>
+      <span class="ca-sinais">
+        ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}
+        ${a.status === 'Agendado' && a.confirmado ? `<span class="ca-ok" title="Confirmado">${icone('check')}</span>` : ''}
+        ${a.recorrenciaId ? `<span title="Cliente fixo">${icone('repetir')}</span>` : ''}
+      </span>
+    </a>`;
+}
 
 // Mantém reservadas as próximas semanas dos clientes fixos (uma vez por visita)
 async function renovarClientesFixos() {
@@ -264,17 +294,6 @@ function ligarLinhaDoTempo(el, dia) {
   }
 }
 
-function cartaoSemana(a) {
-  return `
-    <a class="item-agenda st-${esc(a.status)}" href="#/painel/atendimento/${esc(a.id)}">
-      <div class="horario">${horaTexto(a.inicio)}<small>${horaTexto(a.fim)}</small></div>
-      <div class="info">
-        <div><strong>${esc(a.clienteNome)}</strong> ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}</div>
-        <div class="det">${esc(a.servicoNome)} · ${reais(a.preco)}${a.recorrenciaId ? ' · cliente fixo' : ''}</div>
-      </div>
-    </a>`;
-}
-
 // ---------- detalhe do atendimento ----------
 
 export async function telaAtendimento(_usuario, id) {
@@ -290,7 +309,6 @@ export async function telaAtendimento(_usuario, id) {
     dados.getCliente(ag.clienteUid).catch(() => null),
     ag.comandaId ? dados.getComanda(ag.comandaId).catch(() => null) : null,
   ]);
-  vista.modo = 'dia';
   vista.dia = diaISO(ag.inicio);
 
   const agendado = ag.status === 'Agendado';
@@ -508,8 +526,7 @@ export async function telaRemarcar(_usuario, id) {
         <p class="sucesso">${esc(ag.clienteNome)} agora está marcado para ${esc(dataTexto(h))} às ${horaTexto(h)}. O horário antigo foi liberado.</p>
         ${zap ? `<a class="btn whats grande" href="${zap}" target="_blank" rel="noopener">${icone('conversa')} Avisar o cliente no WhatsApp</a>` : ''}
         <div class="links"><a href="#/painel">Voltar à agenda</a></div>`;
-      vista.modo = 'dia';
-      vista.dia = diaISO(h);
+          vista.dia = diaISO(h);
     });
   }
 }

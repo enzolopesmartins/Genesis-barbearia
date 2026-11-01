@@ -2,19 +2,22 @@
 // mensagens prontas de WhatsApp para o cliente.
 import { BARBEARIA } from './config.js';
 import { diaISO, somarDias, horaTexto, dataTexto } from './agenda.js';
-import { linkWhats, numeroWhats } from './ui.js';
+import { linkWhats, numeroWhats, icone } from './ui.js';
 
-// 4 abas para caber no celular; o resto fica dentro de "Mais"
+// Barra de navegação do painel (embaixo no celular, onde o dedo alcança), com o "+"
+// de marcar horário no meio. O resto das telas fica dentro de "Mais".
 const DENTRO_DO_MAIS = ['#/painel/mais', '#/painel/resumo', '#/painel/fiado', '#/painel/produtos', '#/painel/servicos', '#/painel/horarios'];
-export function abas(atual) {
-  const itens = [
-    ['#/painel', 'Agenda'],
-    ['#/painel/clientes', 'Clientes'],
-    ['#/painel/caixa', 'Caixa'],
-    ['#/painel/mais', 'Mais'],
-  ];
+export function abas(atual, linkMarcar = '#/painel/marcar') {
   const marcada = DENTRO_DO_MAIS.includes(atual) ? '#/painel/mais' : atual;
-  return `<nav class="abas">${itens.map(([h, t]) => `<a href="${h}" class="${h === marcada ? 'atual' : ''}">${t}</a>`).join('')}</nav>`;
+  const item = (h, ico, t) => `<a href="${h}" class="${h === marcada ? 'atual' : ''}"${h === marcada ? ' aria-current="page"' : ''}>${icone(ico)}<span>${t}</span></a>`;
+  return `
+    <nav class="abas" aria-label="Menu do painel">
+      ${item('#/painel', 'calendario', 'Agenda')}
+      ${item('#/painel/clientes', 'pessoas', 'Clientes')}
+      <a href="${linkMarcar}" class="abas-marcar" aria-label="Marcar horário">${icone('mais')}<span>Marcar</span></a>
+      ${item('#/painel/caixa', 'dinheiro', 'Caixa')}
+      ${item('#/painel/mais', 'menu', 'Mais')}
+    </nav>`;
 }
 
 export const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);

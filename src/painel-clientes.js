@@ -30,8 +30,7 @@ export async function telaClientes() {
       <div id="aniversarios"></div>
       <p class="nota" id="contagem"></p>
       <div id="lista-clientes"><p class="carregando">Carregando…</p></div>
-    </div>
-    <a class="fab" href="#/painel/marcar">${icone('calendario')} Marcar</a>`;
+    </div>`;
 
   const elLista = app.querySelector('#lista-clientes');
   let clientes;

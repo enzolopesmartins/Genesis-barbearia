@@ -264,7 +264,6 @@ export async function telaMarcar(_usuario, param) {
     const ag = { clienteNome: cliente.nome, clienteTelefone: cliente.telefone, servicoNome: servico.nome, inicio };
     const zap = zapMarcado(ag);
     const conflitos = resultado?.conflitos ?? [];
-    vistaAgenda.modo = 'dia';
     vistaAgenda.dia = diaISO(inicio);
     app.querySelector('#marcar').innerHTML = `
       <h1>Marcado!</h1>
