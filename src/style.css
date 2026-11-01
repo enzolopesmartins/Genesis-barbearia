@@ -1421,3 +1421,8 @@ body.modo-painel main { padding-bottom: 104px; }
 
 /* Campo travado (ex.: e-mail da conta do cliente, que só ele muda) */
 .cartao-form input:disabled { opacity: .6; cursor: not-allowed; background: transparent; }
+
+/* Perfil do cliente: e-mail atual e troca de e-mail */
+.email-atual { margin: 0; font-weight: 600; word-break: break-all; }
+#trocar-email { margin-top: 10px; }
+#trocar-email form { margin-top: 12px; }

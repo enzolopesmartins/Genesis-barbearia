@@ -2,7 +2,7 @@
 import { limiteAntecedencia, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, antecedenciaTexto, statusTexto, linkWhats, enviar, erroTela,
-  marcar, avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha, conferirEmail, exigirSenhaForte,
+  marcar, avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha, conferirEmail, exigirSenhaForte, mensagemErro,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
 import * as dados from './dados.js';
@@ -301,23 +301,53 @@ export function telaPerfil(usuario) {
   app.innerHTML = `
     ${pegarAviso()}
     <h1>Meu perfil</h1>
-    <p class="sub">${esc(usuario.email)}</p>
-    <form>
+    <form id="form-perfil">
       <label>Nome <input name="nome" autocomplete="name" required value="${esc(usuario.nome)}"></label>
       <label>Telefone (WhatsApp) <input name="telefone" type="tel" autocomplete="tel" required value="${esc(usuario.telefone)}"></label>
       <p class="erro" hidden></p>
       <button class="btn">Salvar</button>
     </form>
+    <h2>E-mail</h2>
+    <p class="email-atual">${esc(usuario.email)}</p>
+    <p class="nota">É com ele que você entra no site.</p>
+    <details class="dobra" id="trocar-email">
+      <summary>Trocar e-mail</summary>
+      <form id="form-email">
+        <label>E-mail novo <input name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+        <label>Sua senha atual <input name="senha" type="password" autocomplete="current-password" required></label>
+        <p class="nota">Vamos mandar um link para o e-mail novo. A troca só vale depois que você tocar nesse link. Até lá, continue entrando com o e-mail atual.</p>
+        <p class="erro" hidden></p>
+        <button class="btn">Enviar link de confirmação</button>
+      </form>
+    </details>
     <h2>Excluir minha conta</h2>
     <p class="nota">Apagamos sua conta e seus dados pessoais. Peça pelo WhatsApp da barbearia.</p>
     <a class="btn perigo" href="${linkWhats(`Olá! Quero excluir minha conta do site de agendamento (e-mail: ${usuario.email}).`)}" target="_blank" rel="noopener">Pedir exclusão da conta</a>
     <div class="links"><a href="#/">Voltar</a></div>`;
-  enviar(app.querySelector('form'), async (f) => {
+  enviar(app.querySelector('#form-perfil'), async (f) => {
     await dados.atualizarPerfil(usuario.uid, { nome: f.nome.value.trim(), telefone: telefoneValido(f.telefone.value) });
     avisar('Dados salvos.');
     ir('#/perfil');
   });
+
+  const formEmail = app.querySelector('#form-email');
+  olhoNaSenha(formEmail);
+  const novoEmail = conferirEmail(formEmail.email);
+  enviar(formEmail, async (f) => {
+    const email = novoEmail();
+    if (email.toLowerCase() === String(usuario.email).toLowerCase()) throw erroTela('Esse já é o seu e-mail. Digite o e-mail novo.');
+    await dados.trocarEmail(email, f.senha.value);
+    f.outerHTML = `<p class="sucesso">Pronto! Mandamos um link para <strong>${esc(email)}</strong>. Abra esse e-mail (olhe também o spam) e toque no link para confirmar. Depois, é só entrar no site com o e-mail novo.</p>`;
+  }, (e) => ERROS_EMAIL[e?.code] ?? mensagemErro(e));
 }
+
+const ERROS_EMAIL = {
+  'auth/invalid-credential': 'Senha incorreta.',
+  'auth/wrong-password': 'Senha incorreta.',
+  'auth/invalid-login-credentials': 'Senha incorreta.',
+  'auth/email-already-in-use': 'Esse e-mail já é usado em outra conta.',
+  'auth/requires-recent-login': 'Por segurança, saia e entre de novo no site, e tente outra vez.',
+};
 
 // ---------- privacidade ----------
 

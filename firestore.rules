@@ -68,8 +68,11 @@ service cloud.firestore {
       allow create: if logado() && request.auth.uid == id
         && request.resource.data.keys().hasOnly(['nome', 'telefone', 'email', 'origem', 'criadoEm'])
         && request.resource.data.origem == 'site';
+      // O e-mail só muda para o do login (depois que o cliente confirmou a troca pelo link)
       allow update: if logado() && request.auth.uid == id
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone', 'email'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['email'])
+            || request.resource.data.email == request.auth.token.email);
     }
 
     // Clientes fixos (toda semana / a cada 15 dias): só o dono

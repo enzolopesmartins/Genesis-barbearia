@@ -311,6 +311,13 @@ test('dono cadastra, edita e lista clientes', async () => {
   await assertSucceeds(getDocs(collection(db, 'clientes')));
 });
 
+test('cliente que trocou o e-mail leva só o e-mail do login para a ficha', async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'clientes/ana'), { nome: 'Ana', telefone: '1', email: 'velho@a.test', origem: 'site' }));
+  const anaNova = env.authenticatedContext('ana', { email: 'novo@a.test' }).firestore();
+  await assertSucceeds(updateDoc(doc(anaNova, 'clientes/ana'), { email: 'novo@a.test' }));
+  await assertFails(updateDoc(doc(anaNova, 'clientes/ana'), { email: 'qualquer@x.test' }));
+});
+
 test('o e-mail da ficha é só do cliente: o dono não coloca nem muda', async () => {
   const db = dono();
   await assertFails(addDoc(collection(db, 'clientes'), { nome: 'Sem conta', telefone: '1', email: 'x@x.test', origem: 'painel' }));

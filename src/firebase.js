@@ -14,6 +14,8 @@ const app = initializeApp({
 });
 
 export const auth = getAuth(app);
+// E-mails do Firebase (confirmar troca de e-mail, recuperar senha) em português
+auth.languageCode = 'pt_br';
 export const db = getFirestore(app);
 
 // "npm run dev:emulador": usa o Firebase de teste que roda no próprio computador

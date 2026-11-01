@@ -2,6 +2,7 @@
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile,
+  EmailAuthProvider, reauthenticateWithCredential, verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import {
   collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
@@ -33,10 +34,22 @@ async function montarUsuario(u) {
     nome: u.displayName ?? '',
     telefone: '',
     ...perfil?.data(),
+    email: u.email, // o do login vale mais (pode ter acabado de trocar)
     dono: Boolean(dono?.exists()),
   };
   if (!usuario.dono) garantirFicha(usuario);
+  // Trocou o e-mail (confirmou pelo link): leva o e-mail novo para o perfil e a ficha
+  if (perfil?.exists() && perfil.data().email !== u.email) sincronizarEmail(u.uid, u.email, usuario.dono);
   return usuario;
+}
+
+async function sincronizarEmail(uid, email, dono) {
+  try {
+    await updateDoc(doc(db, 'usuarios', uid), { email });
+    if (!dono) await updateDoc(doc(db, 'clientes', uid), { email });
+  } catch (e) {
+    console.warn('e-mail novo:', e);
+  }
 }
 
 // Todo cliente do site tem uma ficha em "clientes" (o dono vê na lista de clientes).
@@ -86,6 +99,14 @@ export async function criarConta({ nome, telefone, email, senha }) {
 }
 
 export const recuperarSenha = (email) => sendPasswordResetEmail(auth, email);
+
+// Troca do e-mail de login: pede a senha de novo (segurança) e o Firebase manda um
+// link para o e-mail novo. A troca só vale depois que a pessoa toca no link.
+export async function trocarEmail(novoEmail, senha) {
+  const u = auth.currentUser;
+  await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senha));
+  await verifyBeforeUpdateEmail(u, novoEmail);
+}
 export const sair = () => signOut(auth);
 
 export async function atualizarPerfil(uid, { nome, telefone }) {
