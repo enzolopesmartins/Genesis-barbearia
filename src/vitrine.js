@@ -153,15 +153,20 @@ async function carregarServicos(zap) {
     el.innerHTML = `<p class="vazio centro">Os serviços aparecem aqui em breve. Enquanto isso, <a href="${zap}" target="_blank" rel="noopener">fale com a gente no WhatsApp</a>.</p>`;
     return;
   }
-  el.innerHTML = servicos.map((s) => `
-    <article class="servico">
-      <div>
-        <h3>${esc(s.nome)}</h3>
-        <p class="servico-dur">${icone('relogio')} ${duracaoTexto(s.duracaoMin)}</p>
-      </div>
-      <p class="servico-preco">${reais(s.preco)}</p>
-      <button class="btn contorno" data-agendar="${esc(s.id)}">Agendar ${icone('seta')}</button>
-    </article>`).join('');
+  // Tabela de preços, como o quadro da barbearia: só para ver, com um botão único embaixo
+  el.innerHTML = `
+    <ul class="tabela-precos">
+      ${servicos.map((s) => `
+        <li>
+          <span class="tp-info">
+            <span class="tp-nome">${esc(s.nome)}</span>
+            <span class="tp-dur">${icone('relogio')} ${duracaoTexto(s.duracaoMin)}</span>
+          </span>
+          <span class="tp-pontos" aria-hidden="true"></span>
+          <span class="tp-preco">${reais(s.preco)}</span>
+        </li>`).join('')}
+    </ul>
+    <button class="btn grande tp-botao" data-agendar>${icone('calendario')} Agendar horário</button>`;
 
   const menor = Math.min(...servicos.map((s) => s.preco));
   app.querySelector('#fatos')?.insertAdjacentHTML('beforeend', `<li>${icone('check')} A partir de ${reais(menor)}</li>`);
