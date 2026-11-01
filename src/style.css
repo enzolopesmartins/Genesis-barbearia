@@ -777,3 +777,34 @@ body.modo-painel main { max-width: 980px; }
   .btn-mini { min-height: 42px; padding: 10px 14px; font-size: .95rem; }
   .item-agenda .acoes-item { gap: 8px; }
 }
+
+/* Campo de senha com o olhinho de mostrar/esconder */
+.campo-senha { position: relative; display: block; }
+.campo-senha input { width: 100%; padding-right: 52px; }
+.olho {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--suave);
+  cursor: pointer;
+}
+.olho:hover, .olho[aria-pressed=true] { color: var(--destaque); }
+.olho .icone { width: 22px; height: 22px; }
+
+/* Campos preenchidos sozinhos pelo navegador continuam na cor do site */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--texto);
+  -webkit-box-shadow: 0 0 0 1000px var(--cartao) inset;
+  caret-color: var(--texto);
+  transition: background-color 9999s;
+}

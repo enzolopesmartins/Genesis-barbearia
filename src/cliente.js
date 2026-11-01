@@ -2,7 +2,7 @@
 import { limiteAntecedencia, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, antecedenciaTexto, statusTexto, linkWhats, enviar, erroTela,
-  marcar, avisar, pegarAviso, ir, formatarTelefone,
+  marcar, avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
 import * as dados from './dados.js';
@@ -31,6 +31,7 @@ export function telaEntrar() {
       <a href="#/recuperar">Esqueci a senha</a>
       <a href="#/">Voltar ao início</a>
     </div>`;
+  olhoNaSenha(app);
   enviar(app.querySelector('form'), (f) => dados.entrar(f.email.value.trim(), f.senha.value));
 }
 
@@ -49,6 +50,7 @@ export function telaCriarConta() {
       <button class="btn">Criar conta</button>
     </form>
     <div class="links"><a href="#/entrar">Já tenho conta</a></div>`;
+  olhoNaSenha(app);
   enviar(app.querySelector('form'), (f) => dados.criarConta({
     nome: f.nome.value.trim(),
     telefone: telefoneValido(f.telefone.value),

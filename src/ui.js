@@ -122,8 +122,35 @@ const ICONES = {
   instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
   seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   telefone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  olho: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  olhoFechado: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 export const icone = (nome) => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONES[nome]}</svg>`;
+
+// Olhinho nos campos de senha: toque para mostrar ou esconder o que foi digitado
+export function olhoNaSenha(container) {
+  container.querySelectorAll('input[type=password]').forEach((campo) => {
+    const caixa = document.createElement('span');
+    caixa.className = 'campo-senha';
+    campo.replaceWith(caixa);
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'olho';
+    const atualizar = () => {
+      const visivel = campo.type === 'text';
+      botao.innerHTML = icone(visivel ? 'olhoFechado' : 'olho');
+      botao.setAttribute('aria-label', visivel ? 'Esconder senha' : 'Mostrar senha');
+      botao.setAttribute('aria-pressed', String(visivel));
+    };
+    botao.addEventListener('click', () => {
+      campo.type = campo.type === 'password' ? 'text' : 'password';
+      atualizar();
+      campo.focus();
+    });
+    atualizar();
+    caixa.append(campo, botao);
+  });
+}
 
 // Coisas a desligar ao trocar de tela (ex.: a agenda em tempo real do painel)
 let limpezas = [];
