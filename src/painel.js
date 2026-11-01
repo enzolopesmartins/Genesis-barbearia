@@ -182,7 +182,7 @@ async function primeirosPassos() {
 
 // ---------- linha do tempo do dia ----------
 
-const PX_MIN = 1.6; // altura de 1 minuto na tela (30 min = 48 px)
+const PX_MIN = 1.3; // altura de 1 minuto na tela (30 min = 39 px)
 const minutosDoDia = (dia, data) => Math.round((data.getTime() - dataLocal(dia, '00:00').getTime()) / 60000);
 const hhmmParaMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const minParaHhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -322,24 +322,15 @@ export async function telaAtendimento(_usuario, id) {
         <span>Cliente confirmou que vem</span>
       </label>` : ''}
 
-    <form class="cartao-form" id="form-obs">
-      <label>Observação <textarea name="observacao" rows="2" maxlength="300" placeholder="Ex.: quer o degradê mais baixo">${esc(ag.observacao ?? '')}</textarea></label>
-      <p class="erro" hidden></p>
-      <button class="btn contorno">Salvar observação</button>
-    </form>
-
     ${agendado ? `
-      <h2>O que aconteceu?</h2>
       <a class="btn grande" href="#/painel/receber/${esc(ag.id)}">${icone('check')} Atendido · Receber ${reais(ag.preco)}</a>
-      <div class="acoes" style="margin-top:8px">
-        <button class="btn contorno" data-status="Faltou" ${passou ? '' : 'disabled'}>Faltou</button>
-        <a class="btn contorno" href="#/painel/remarcar/${esc(ag.id)}">Remarcar</a>
+      <div class="acoes-secundarias">
+        <button class="btn-mini" data-status="Faltou" ${passou ? '' : 'disabled title="Libera depois do horário marcado"'}>Faltou</button>
+        <a class="btn-mini" href="#/painel/remarcar/${esc(ag.id)}">Remarcar</a>
+        <button class="btn-mini perigo" id="abrir-cancelar">Cancelar</button>
       </div>
-      ${passou ? '' : '<p class="nota">"Faltou" libera depois do horário marcado.</p>'}
-      <button class="link" data-status="Concluido">Marcar como atendido sem receber agora</button>
-      <button class="btn perigo" id="abrir-cancelar">Cancelar horário</button>
       <form class="cartao-form" id="form-cancelar" hidden>
-        <h2>Cancelar horário</h2>
+        <strong>Cancelar horário</strong>
         <label>Motivo (opcional) <input name="motivo" maxlength="120" placeholder="Ex.: cliente pediu para desmarcar"></label>
         <p class="nota">O horário volta a ficar livre. Depois você pode avisar o cliente no WhatsApp.</p>
         <p class="erro" hidden></p>
@@ -347,15 +338,24 @@ export async function telaAtendimento(_usuario, id) {
           <button type="button" class="btn contorno" id="voltar-cancelar">Voltar</button>
           <button class="btn perigo">Cancelar horário</button>
         </div>
-      </form>` : ''}
+      </form>
+      <button class="link pequeno" data-status="Concluido">Marcar como atendido sem receber agora</button>` : ''}
     ${ag.status === 'Concluido' && !comanda ? `<a class="btn grande" href="#/painel/receber/${esc(ag.id)}">${icone('check')} Receber ${reais(ag.preco)}</a>` : ''}
-    ${(ag.status === 'Concluido' && !comanda) || ag.status === 'Faltou' ? '<button class="btn contorno" data-status="Agendado">Desfazer (voltar para agendado)</button>' : ''}
+    ${(ag.status === 'Concluido' && !comanda) || ag.status === 'Faltou' ? '<button class="btn-mini" data-status="Agendado">Desfazer (voltar para agendado)</button>' : ''}
+
+    <form class="obs-atendimento" id="form-obs">
+      <label for="obs-ag">Observação deste horário</label>
+      <div class="obs-linha">
+        <textarea id="obs-ag" name="observacao" rows="1" maxlength="300" placeholder="Ex.: quer o degradê mais baixo">${esc(ag.observacao ?? '')}</textarea>
+        <button class="btn-mini">Salvar</button>
+      </div>
+      <p class="erro" hidden></p>
+    </form>
 
     ${recorrencia ? `
-      <h2>${icone('repetir')} Cliente fixo</h2>
-      <p class="nota">${recorrencia.ativo ? `Repete ${recorrencia.intervaloSemanas === 1 ? 'toda semana' : 'a cada 15 dias'} neste horário.` : 'Não repete mais.'}</p>
+      <p class="destaque-linha">${icone('repetir')} ${recorrencia.ativo ? `Cliente fixo: repete ${recorrencia.intervaloSemanas === 1 ? 'toda semana' : 'a cada 15 dias'}.` : 'Não repete mais.'}
+        ${recorrencia.ativo ? '<button class="link pequeno" id="parar-repetir">Parar de repetir</button>' : ''}</p>
       ${recorrencia.ativo ? `
-        <button class="btn contorno" id="parar-repetir">Parar de repetir</button>
         <div class="cartao-form" id="opcoes-parar" hidden>
           <p><strong>Parar de repetir.</strong> E os próximos horários que já estão reservados para ${esc(ag.clienteNome.split(' ')[0])}?</p>
           <div class="pilha">
@@ -365,10 +365,10 @@ export async function telaAtendimento(_usuario, id) {
           </div>
         </div>` : ''}` : ''}
     ${!recorrencia && agendado ? `
-      <h2>Repetir este horário?</h2>
-      <div class="acoes">
-        <button class="btn contorno" data-repetir="1">${icone('repetir')} Toda semana</button>
-        <button class="btn contorno" data-repetir="2">${icone('repetir')} A cada 15 dias</button>
+      <div class="repetir-linha">
+        <span>${icone('repetir')} Repetir:</span>
+        <button class="chip" data-repetir="1">Toda semana</button>
+        <button class="chip" data-repetir="2">A cada 15 dias</button>
       </div>` : ''}
 
     <div class="links"><a href="#/painel">Voltar à agenda</a></div>`;

@@ -132,9 +132,14 @@ export async function telaCliente(_usuario, id) {
         <span class="avatar grande">${esc(iniciais(cliente.nome))}</span>
         <div>
           <h1>${esc(cliente.nome)}</h1>
-          ${cliente.origem === 'site' ? '<span class="etiqueta">Tem conta no site</span>' : ''}
+          <p class="dados-curto">
+            <span>${cliente.telefone ? esc(telefoneTexto(cliente.telefone)) : 'Sem telefone'}</span>
+            ${cliente.aniversario ? `<span>🎂 ${esc(cliente.aniversario.slice(8, 10))}/${esc(cliente.aniversario.slice(5, 7))}</span>` : ''}
+            ${cliente.origem === 'site' ? '<span>Tem conta no site</span>' : ''}
+          </p>
         </div>
       </div>
+      ${cliente.observacao ? `<p class="obs-destaque">${icone('alerta')} ${esc(cliente.observacao)}</p>` : ''}
       <div class="acoes-ficha">
         <a class="btn" href="#/painel/marcar/cliente=${encodeURIComponent(id)}">${icone('calendario')} Marcar horário</a>
         ${zap ? `<a class="btn whats" href="${zap}" target="_blank" rel="noopener">${icone('conversa')} WhatsApp</a>` : ''}
@@ -161,8 +166,8 @@ export async function telaCliente(_usuario, id) {
         </div>` : ''}
       ${proximo ? `<p class="destaque-linha">${icone('calendario')} Próximo horário: <a href="#/painel/atendimento/${esc(proximo.id)}">${esc(maiuscula(dataTexto(proximo.inicio)))} às ${horaTexto(proximo.inicio)}</a> · ${esc(proximo.servicoNome)}</p>` : ''}
       ${ultimo ? `<p class="nota">Última vez: ${esc(dataTexto(ultimo.inicio, { day: '2-digit', month: '2-digit', year: 'numeric' }))} · ${esc(ultimo.servicoNome)}</p>` : ''}
-      <h2>Dados</h2>`}
-    <form class="cartao-form">
+      <details class="dobra"><summary>Editar dados e observações</summary>`}
+    <form class="cartao-form" id="form-dados">
       <label>Nome <input name="nome" required maxlength="60" autocomplete="off" value="${esc(cliente.nome)}"></label>
       <label>Celular (WhatsApp) <input name="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-9999" value="${esc(cliente.telefone ? telefoneTexto(cliente.telefone) : '')}"></label>
       <label>Aniversário (opcional) <input name="aniversario" type="date" value="${esc(cliente.aniversario ?? '')}"></label>
@@ -170,6 +175,7 @@ export async function telaCliente(_usuario, id) {
       <p class="erro" hidden></p>
       <button class="btn">${novo ? 'Cadastrar cliente' : 'Salvar alterações'}</button>
     </form>
+    ${novo ? '' : '</details>'}
     ${novo ? '' : `
       ${futuros.length ? `
         <h2>Próximos horários</h2>
@@ -200,7 +206,7 @@ export async function telaCliente(_usuario, id) {
     });
   }
 
-  enviar(caixa.querySelector('form:not(#form-fiado)'), async (f) => {
+  enviar(caixa.querySelector('#form-dados'), async (f) => {
     const nome = f.nome.value.trim();
     if (!nome) throw erroTela('Digite o nome do cliente.');
     let telefone = '';

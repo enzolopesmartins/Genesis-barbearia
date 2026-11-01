@@ -1159,3 +1159,94 @@ a.item-agenda { color: inherit; text-decoration: none; }
 .menu-mais span { display: grid; }
 .menu-mais .det { color: var(--suave); font-size: .9rem; }
 .menu-mais .det.negativo { color: var(--perigo); }
+
+/* ---------- telas mais compactas (menos rolagem, principalmente no celular) ---------- */
+
+/* O rodapé com endereço é para o cliente; no painel do dono só ocupa espaço */
+body.modo-painel .rodape { display: none; }
+body.modo-painel main { padding-bottom: 84px; }
+
+main { padding-top: 18px; padding-bottom: 28px; }
+h1 { font-size: 1.65rem; margin-bottom: 4px; }
+h2 { font-size: 1.12rem; margin: 18px 0 8px; }
+.sub { margin-bottom: 12px; }
+.kicker { margin-bottom: 4px; }
+.nota { margin-bottom: 8px; }
+form { gap: 12px; }
+label { gap: 4px; }
+input, select, textarea { padding: 11px 12px; }
+.btn { padding: 11px 16px; }
+.btn.grande { padding: 13px 20px; font-size: 1rem; }
+.cartao-form { padding: 14px; margin: 8px 0; }
+.sucesso, .aviso-amarelo, .obs-destaque { padding: 10px 12px; margin-bottom: 12px; }
+.lista { gap: 8px; }
+.ag { padding: 12px 14px; gap: 6px; }
+.links { margin-top: 14px; }
+.resumo { margin: 14px 0 10px; padding: 12px 14px; gap: 4px; }
+
+/* Botões de ação lado a lado em vez de um embaixo do outro */
+.acoes-ficha {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  margin: 10px 0 12px;
+}
+.acoes-ficha .btn { flex-direction: column; gap: 4px; padding: 10px 6px; font-size: .88rem; white-space: normal; line-height: 1.2; }
+.acoes-ficha .btn .icone { width: 22px; height: 22px; }
+
+.numeros { margin: 4px 0 10px; gap: 6px; }
+.numeros div { padding: 8px 6px; }
+.numeros strong { font-size: 1.15rem; }
+.gaveta { padding: 12px 14px; margin: 6px 0 10px; }
+.gaveta strong { font-size: 1.5rem; }
+.total-comanda { padding: 12px 14px; margin: 12px 0 4px; }
+.total-comanda strong { font-size: 1.7rem; }
+
+/* Filtros (chips) numa linha só, arrastando para o lado se não couber */
+.chips.rolar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips.rolar::-webkit-scrollbar { display: none; }
+.chip { padding: 8px 14px; white-space: nowrap; }
+
+.menu-mais { gap: 8px; }
+.menu-mais a { padding: 12px 14px; }
+.historico a, .linha-simples { padding: 10px 2px; }
+.cliente-linha { padding: 9px 2px; }
+.avatar { width: 38px; height: 38px; }
+.ficha-topo { margin-bottom: 8px; }
+.ficha-topo .avatar.grande { width: 52px; height: 52px; font-size: 1.25rem; }
+.titulo-agenda { margin: 12px 0 4px; font-size: 1.45rem; }
+.resumo-dia { margin-bottom: 6px; gap: 6px 14px; font-size: .92rem; }
+.check:has(#ver-cancelados) { margin-bottom: 8px; }
+.dica-agenda { margin: 0 0 8px; font-size: .85rem; }
+.dias { gap: 6px; }
+.dia { width: 58px; padding: 7px 0; }
+.dia .num { font-size: 1.2rem; }
+.hora { padding: 10px 0; }
+.itens-comanda li { padding: 8px 0; }
+
+/* Ficha: dados ficam fechados num "Editar dados" (abre com um toque) */
+.dobra { margin: 10px 0; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); }
+.dobra > summary { cursor: pointer; padding: 12px 14px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.dobra > summary::-webkit-details-marker { display: none; }
+.dobra > summary::after { content: "▾"; color: var(--suave); }
+.dobra[open] > summary::after { content: "▴"; }
+.dobra > .cartao-form { border: 0; margin: 0; padding-top: 0; background: none; }
+.dados-curto { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--suave); font-size: .92rem; margin: 0 0 6px; }
+
+/* Ações secundárias do atendimento, menores */
+.acoes-secundarias { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.acoes-secundarias .btn-mini { flex: 1; justify-content: center; min-height: 40px; }
+
+@media (max-width: 759px) {
+  .secao { padding: 48px 18px; }
+  .secao-cabeca { margin-bottom: 22px; }
+  .cta-final { padding: 52px 18px; }
+  .passos li { padding: 16px; }
+}
+
+.link.pequeno { font-size: .9rem; margin-top: 8px; display: inline-block; }
+.obs-atendimento { gap: 4px; margin: 14px 0 6px; }
+.obs-atendimento label { font-size: .9rem; color: var(--suave); }
+.obs-linha { display: flex; gap: 8px; align-items: stretch; }
+.obs-linha textarea { flex: 1; min-height: 44px; }
+.repetir-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; color: var(--suave); font-size: .92rem; }
+.repetir-linha span { display: inline-flex; align-items: center; gap: 6px; }
+.lt-bloco { padding: 3px 8px; }

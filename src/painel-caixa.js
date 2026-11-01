@@ -489,7 +489,7 @@ export async function telaResumo() {
     ${abas('#/painel/resumo')}
     <div class="estreito">
       <h1>Resumo</h1>
-      <div class="chips">${Object.entries(PERIODOS).map(([k, t]) => `<button type="button" class="chip ${k === periodoAtual ? 'selecionada' : ''}" data-periodo="${k}">${t}</button>`).join('')}</div>
+      <div class="chips rolar">${Object.entries(PERIODOS).map(([k, t]) => `<button type="button" class="chip ${k === periodoAtual ? 'selecionada' : ''}" data-periodo="${k}">${t}</button>`).join('')}</div>
       <div id="resumo-conteudo"><p class="carregando">Calculando…</p></div>
     </div>`;
   app.querySelectorAll('[data-periodo]').forEach((b) => b.addEventListener('click', () => { periodoAtual = b.dataset.periodo; ir('#/painel/resumo'); }));
