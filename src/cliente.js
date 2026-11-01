@@ -2,7 +2,7 @@
 import { limiteAntecedencia, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, antecedenciaTexto, statusTexto, linkWhats, enviar, erroTela,
-  marcar, avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha,
+  marcar, avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha, conferirEmail, exigirSenhaForte,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
 import * as dados from './dados.js';
@@ -22,7 +22,7 @@ export function telaEntrar() {
     </a>
     <h2>Já tenho conta</h2>
     <form>
-      <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+      <label>E-mail <input name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
       <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
       <p class="erro" hidden></p>
       <button class="btn">Entrar</button>
@@ -32,7 +32,9 @@ export function telaEntrar() {
       <a href="#/">Voltar ao início</a>
     </div>`;
   olhoNaSenha(app);
-  enviar(app.querySelector('form'), (f) => dados.entrar(f.email.value.trim(), f.senha.value));
+  const form = app.querySelector('form');
+  const email = conferirEmail(form.email);
+  enviar(form, (f) => dados.entrar(email(), f.senha.value));
 }
 
 export function telaCriarConta() {
@@ -43,19 +45,22 @@ export function telaCriarConta() {
     <form>
       <label>Nome <input name="nome" autocomplete="name" required></label>
       <label>Telefone (WhatsApp) <input name="telefone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" required></label>
-      <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
-      <label>Senha <input name="senha" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label>E-mail <input name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+      <label>Senha <input name="senha" type="password" autocomplete="new-password" required></label>
       <p class="nota">Ao criar a conta, você concorda com a <a href="#/privacidade">política de privacidade</a>.</p>
       <p class="erro" hidden></p>
       <button class="btn">Criar conta</button>
     </form>
     <div class="links"><a href="#/entrar">Já tenho conta</a></div>`;
   olhoNaSenha(app);
-  enviar(app.querySelector('form'), (f) => dados.criarConta({
+  const form = app.querySelector('form');
+  const email = conferirEmail(form.email);
+  const senha = exigirSenhaForte(form.senha);
+  enviar(form, (f) => dados.criarConta({
     nome: f.nome.value.trim(),
     telefone: telefoneValido(f.telefone.value),
-    email: f.email.value.trim(),
-    senha: f.senha.value,
+    email: email(),
+    senha: senha(),
   }));
 }
 
@@ -64,13 +69,15 @@ export function telaRecuperar() {
     <h1>Recuperar senha</h1>
     <p class="sub">Enviaremos um link para você criar uma senha nova.</p>
     <form>
-      <label>E-mail <input name="email" type="email" autocomplete="email" required></label>
+      <label>E-mail <input name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
       <p class="erro" hidden></p>
       <button class="btn">Enviar link</button>
     </form>
     <div class="links"><a href="#/entrar">Voltar</a></div>`;
-  enviar(app.querySelector('form'), async (f) => {
-    await dados.recuperarSenha(f.email.value.trim());
+  const form = app.querySelector('form');
+  const email = conferirEmail(form.email);
+  enviar(form, async (f) => {
+    await dados.recuperarSenha(email());
     f.outerHTML = '<p class="sucesso">Se o e-mail estiver cadastrado, o link chega em instantes.</p>';
   });
 }

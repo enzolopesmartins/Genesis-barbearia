@@ -32,6 +32,9 @@ export function numeroWhats(telefone) {
 
 const MENSAGENS_ERRO = {
   'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/invalid-login-credentials': 'E-mail ou senha incorretos.',
   'auth/invalid-email': 'E-mail inválido.',
   'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Tente entrar.',
   'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
@@ -122,6 +125,7 @@ const ICONES = {
   instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
   seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   telefone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  ponto: '<circle cx="12" cy="12" r="3"/>',
   olho: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   olhoFechado: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
@@ -150,6 +154,126 @@ export function olhoNaSenha(container) {
     atualizar();
     caixa.append(campo, botao);
   });
+}
+
+// ---------- e-mail: formato e erros de digitação nos provedores conhecidos ----------
+
+const DOMINIOS = [
+  'gmail.com', 'hotmail.com', 'hotmail.com.br', 'outlook.com', 'outlook.com.br', 'live.com', 'msn.com',
+  'yahoo.com', 'yahoo.com.br', 'icloud.com', 'me.com', 'bol.com.br', 'uol.com.br', 'terra.com.br',
+  'ig.com.br', 'globo.com', 'globomail.com', 'protonmail.com', 'proton.me',
+];
+
+// Quantas letras é preciso trocar para ir de uma palavra à outra
+// (duas letras vizinhas trocadas de lugar, como "gmial", contam como um erro só)
+function distancia(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// { erro } se o e-mail está mal formado; { sugestao } se parece um provedor digitado errado
+export function analisarEmail(texto) {
+  const email = String(texto ?? '').trim().toLowerCase();
+  if (!email) return { erro: 'Digite o seu e-mail.' };
+  if (!email.includes('@')) return { erro: 'Falta o @ no e-mail. Exemplo: seunome@gmail.com' };
+  const [usuario, dominio = '', ...resto] = email.split('@');
+  if (resto.length) return { erro: 'O e-mail tem mais de um @. Confira, por favor.' };
+  if (!usuario) return { erro: 'Falta a parte antes do @. Exemplo: seunome@gmail.com' };
+  if (/\s/.test(email)) return { erro: 'O e-mail não pode ter espaços.' };
+  if (!dominio.includes('.')) {
+    const perto = DOMINIOS.find((d) => d.startsWith(`${dominio}.`));
+    return perto ? { sugestao: `${usuario}@${perto}` } : { erro: 'Falta o final do e-mail, como .com ou .com.br' };
+  }
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dominio) || dominio.includes('..')) return { erro: 'Confira o e-mail: a parte depois do @ parece errada.' };
+  if (DOMINIOS.includes(dominio)) return {};
+  const parecido = DOMINIOS
+    .map((d) => ({ d, n: distancia(dominio, d) }))
+    .filter(({ d, n }) => n > 0 && n <= (d.length > 9 ? 2 : 1) + (dominio.split('.')[0] === d.split('.')[0] ? 1 : 0))
+    .sort((a, b) => a.n - b.n)[0];
+  return parecido ? { sugestao: `${usuario}@${parecido.d}` } : {};
+}
+
+// Liga a verificação num campo de e-mail: mostra a dica ao sair do campo e devolve
+// uma função para conferir na hora de enviar (lança o erro com o texto pronto)
+export function conferirEmail(campo) {
+  const dica = document.createElement('p');
+  dica.className = 'dica-email';
+  dica.setAttribute('aria-live', 'polite');
+  dica.hidden = true;
+  (campo.closest('label') ?? campo).after(dica);
+  let avisado = null; // e-mail para o qual a sugestão já foi mostrada
+
+  const mostrar = () => {
+    const { erro, sugestao } = analisarEmail(campo.value);
+    dica.hidden = !erro && !sugestao;
+    if (erro) {
+      dica.className = 'dica-email erro';
+      dica.textContent = erro;
+    } else if (sugestao) {
+      dica.className = 'dica-email';
+      dica.innerHTML = `Você quis dizer <button type="button" class="link">${esc(sugestao)}</button>?`;
+      dica.querySelector('button').addEventListener('click', () => {
+        campo.value = sugestao;
+        dica.hidden = true;
+        campo.focus();
+      });
+      avisado = campo.value.trim().toLowerCase();
+    }
+    return { erro, sugestao };
+  };
+  campo.addEventListener('blur', () => { if (campo.value.trim()) mostrar(); });
+  campo.addEventListener('input', () => { if (!dica.hidden && !analisarEmail(campo.value).erro) dica.hidden = true; });
+
+  return () => {
+    const atual = campo.value.trim().toLowerCase();
+    const jaViu = avisado === atual;
+    const { erro, sugestao } = mostrar();
+    if (erro) throw erroTela(erro);
+    // Se a pessoa já viu a sugestão e mandou de novo igual, confia nela (pode ser um e-mail raro de verdade)
+    if (sugestao && !jaViu) throw erroTela(`Confira o e-mail: você quis dizer ${sugestao}?`);
+    campo.value = atual;
+    return atual;
+  };
+}
+
+// ---------- senha forte (cadastro) ----------
+
+const REGRAS_SENHA = [
+  { texto: 'Pelo menos 9 caracteres', ok: (s) => s.length >= 9 },
+  { texto: 'Uma letra maiúscula', ok: (s) => /[A-ZÀ-Ý]/.test(s) },
+  { texto: 'Um número', ok: (s) => /\d/.test(s) },
+  { texto: 'Um caractere especial (ex.: ! @ # $ % & *)', ok: (s) => /[^A-Za-zÀ-ÿ0-9\s]/.test(s) },
+];
+export const senhaEhForte = (s) => REGRAS_SENHA.every((r) => r.ok(s));
+
+// Lista das regras embaixo do campo, cada uma fica verde conforme a pessoa digita
+export function exigirSenhaForte(campo) {
+  const lista = document.createElement('ul');
+  lista.className = 'regras-senha';
+  lista.setAttribute('aria-live', 'polite');
+  (campo.closest('label') ?? campo).after(lista);
+  const atualizar = () => {
+    lista.innerHTML = REGRAS_SENHA.map((r) => {
+      const ok = r.ok(campo.value);
+      return `<li class="${ok ? 'ok' : ''}">${icone(ok ? 'check' : 'ponto')} ${r.texto}<span class="sr"> ${ok ? '(feito)' : '(falta)'}</span></li>`;
+    }).join('');
+  };
+  campo.addEventListener('input', atualizar);
+  atualizar();
+  return () => {
+    if (!senhaEhForte(campo.value)) {
+      lista.classList.add('destacar');
+      throw erroTela('A senha ainda não cumpre todas as regras da lista.');
+    }
+    return campo.value;
+  };
 }
 
 // Coisas a desligar ao trocar de tela (ex.: a agenda em tempo real do painel)

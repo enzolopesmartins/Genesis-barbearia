@@ -808,3 +808,14 @@ input:-webkit-autofill:focus {
   caret-color: var(--texto);
   transition: background-color 9999s;
 }
+
+/* Dica do e-mail ("Você quis dizer ...?") e lista de regras da senha */
+.dica-email { margin: -8px 0 0; font-size: .92rem; color: var(--destaque-forte); }
+.dica-email.erro { color: var(--perigo); }
+.dica-email .link { font-weight: 700; }
+.regras-senha { list-style: none; margin: -6px 0 0; padding: 0; display: grid; gap: 4px; font-size: .9rem; color: var(--suave); }
+.regras-senha li { display: flex; align-items: center; gap: 8px; }
+.regras-senha .icone { width: 16px; height: 16px; }
+.regras-senha li.ok { color: var(--ok); }
+.regras-senha.destacar li:not(.ok) { color: var(--perigo); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
