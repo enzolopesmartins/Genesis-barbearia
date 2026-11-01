@@ -3,7 +3,7 @@
 import './style.css';
 import { BARBEARIA, FOTOS } from './config.js';
 import { textoHorarios } from './agenda.js';
-import { esc, linkWhats, limparTela, guardarDestino, pegarDestino } from './ui.js';
+import { esc, linkWhats, limparTela, guardarDestino, pegarDestino, icone } from './ui.js';
 import { telaVitrine } from './vitrine.js';
 import * as cliente from './cliente.js';
 import * as painel from './painel.js';
@@ -83,10 +83,13 @@ function render() {
   }
 
   const vitrine = tela === telaVitrine;
+  const areaCliente = Boolean(usuario && !usuario.dono);
   document.body.classList.toggle('modo-painel', Boolean(usuario?.dono));
+  document.body.classList.toggle('modo-cliente', areaCliente);
   document.body.classList.toggle('modo-vitrine', vitrine);
   document.getElementById('marca').href = inicio;
   document.getElementById('menu').innerHTML = menu(hash);
+  abasDoCliente(areaCliente ? hash : null);
   document.getElementById('btn-sair')?.addEventListener('click', () => dados.sair());
   window.scrollTo(0, 0);
   tela(usuario, param);
@@ -96,11 +99,28 @@ function menu(hash) {
   if (!usuario) {
     return ['#/entrar', '#/criar-conta', '#/recuperar'].includes(hash) ? '' : '<a class="btn-topo" href="#/entrar">Entrar</a>';
   }
-  if (usuario.dono) return '<button class="link" id="btn-sair">Sair</button>';
-  return `
-    <a href="#/" class="${hash === '#/' ? 'atual' : ''}">Meus horários</a>
-    <a href="#/perfil" class="${hash === '#/perfil' ? 'atual' : ''}">Perfil</a>
-    <button class="link" id="btn-sair">Sair</button>`;
+  // Dono e cliente: só o "Sair" em cima; o resto fica na barra de baixo
+  return '<button class="link" id="btn-sair">Sair</button>';
+}
+
+// Barra embaixo da área do cliente (igual à do painel), com o "Agendar" no meio.
+// Fica fora do <main> para não sumir quando a tela se redesenha.
+function abasDoCliente(hash) {
+  let nav = document.getElementById('abas-cliente');
+  if (hash === null) { nav?.remove(); return; }
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'abas-cliente';
+    nav.className = 'abas abas-cliente';
+    nav.setAttribute('aria-label', 'Menu');
+    document.body.append(nav);
+  }
+  const atual = hash.startsWith('#/novo') ? '#/novo' : hash.startsWith('#/perfil') ? '#/perfil' : '#/';
+  const item = (h, ico, t) => `<a href="${h}" class="${h === atual ? 'atual' : ''}"${h === atual ? ' aria-current="page"' : ''}>${icone(ico)}<span>${t}</span></a>`;
+  nav.innerHTML = `
+    ${item('#/', 'calendario', 'Meus horários')}
+    <a href="#/novo" class="abas-marcar ${atual === '#/novo' ? 'atual' : ''}" aria-label="Agendar horário">${icone('mais')}<span>Agendar</span></a>
+    ${item('#/perfil', 'pessoas', 'Perfil')}`;
 }
 
 const trocar = (rota) => location.replace(rota);

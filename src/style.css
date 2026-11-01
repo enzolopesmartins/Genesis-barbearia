@@ -1426,3 +1426,8 @@ body.modo-painel main { padding-bottom: 104px; }
 .email-atual { margin: 0; font-weight: 600; word-break: break-all; }
 #trocar-email { margin-top: 10px; }
 #trocar-email form { margin-top: 12px; }
+
+/* Barra de baixo da área do cliente: Meus horários · + Agendar · Perfil */
+.abas.abas-cliente { grid-template-columns: repeat(3, 1fr); }
+body.modo-cliente { padding-bottom: 96px; }
+@media (min-width: 760px) { .abas.abas-cliente { max-width: 460px; } }
