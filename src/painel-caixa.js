@@ -1,5 +1,5 @@
 // Dinheiro no painel do dono: receber (comanda), caixa do dia, produtos e estoque,
-// quem deve (fiado), resumo do período e o menu "Mais".
+// resumo do período e o menu "Mais".
 import { diaISO, somarDias, dataLocal, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, icone, toast,
@@ -7,7 +7,8 @@ import {
 import { abas, maiuscula, quandoTexto } from './painel-comum.js';
 import * as dados from './dados.js';
 
-export const FORMAS = { dinheiro: 'Dinheiro', pix: 'PIX', debito: 'Débito', credito: 'Crédito', fiado: 'Fiado' };
+export const FORMAS = { dinheiro: 'Dinheiro', pix: 'PIX', debito: 'Débito', credito: 'Crédito' };
+export const nomeForma = (f) => FORMAS[f] ?? f;
 
 // "45,50" / "R$ 45" / "45.5" -> 45.5 (ou NaN)
 export function lerValor(texto) {
@@ -54,24 +55,21 @@ export async function telaReceber(_usuario, param) {
     dividir: false,
     forma2: 'pix',
     valor1: '',
-    recebido: '',
     adicionando: null, // 'produto' | 'servico' | null
   };
 
   const subtotal = () => arred(estado.itens.reduce((s, i) => s + i.preco * i.qtd, 0));
   const total = () => Math.max(0, arred(subtotal() - estado.desconto));
-  const formasDisponiveis = () => Object.keys(FORMAS).filter((f) => f !== 'fiado' || cliente);
+  const formasDisponiveis = () => Object.keys(FORMAS);
 
   function desenhar() {
     const t = total();
     const v1 = lerValor(estado.valor1);
-    const troco = estado.forma === 'dinheiro' && !estado.dividir ? lerValor(estado.recebido) - t : NaN;
     caixa.innerHTML = `
       <p class="kicker">${ag ? `${esc(maiuscula(quandoTexto(ag.inicio)))} · ${horaTexto(ag.inicio)}` : 'Venda avulsa'}</p>
       <h1>Receber</h1>
       ${cliente ? `<p class="sub">${esc(cliente.nome)}</p>` : '<p class="sub">Sem cliente (ex.: venda de produto no balcão).</p>'}
       ${cliente?.observacao ? `<p class="obs-destaque">${icone('alerta')} ${esc(cliente.observacao)}</p>` : ''}
-      ${cliente?.saldoDevedor > 0 ? `<p class="aviso-amarelo">Este cliente já deve <strong>${reais(cliente.saldoDevedor)}</strong> no fiado.</p>` : ''}
 
       <h2>O que foi feito</h2>
       <ul class="itens-comanda">
@@ -114,13 +112,6 @@ export async function telaReceber(_usuario, param) {
       <div class="chips" role="radiogroup" aria-label="Forma de pagamento">
         ${formasDisponiveis().map((f) => `<button type="button" role="radio" class="chip ${estado.forma === f ? 'selecionada' : ''}" aria-checked="${estado.forma === f}" data-forma="${f}">${FORMAS[f]}</button>`).join('')}
       </div>
-      ${!cliente ? '<p class="nota">Fiado só com cliente: abra o "Receber" pelo atendimento.</p>' : ''}
-      ${estado.forma === 'fiado' && !estado.dividir ? `<p class="aviso-amarelo">${reais(t)} vai para o fiado de ${esc(cliente.nome.split(' ')[0])}.</p>` : ''}
-      ${estado.forma === 'dinheiro' && !estado.dividir ? `
-        <label class="linha-campo">Recebeu quanto? (para calcular o troco)
-          <input id="recebido" inputmode="decimal" placeholder="${valorCampo(t)}" value="${esc(estado.recebido)}">
-        </label>
-        ${troco >= 0 ? `<p class="troco">Troco: <strong>${reais(troco)}</strong></p>` : ''}` : ''}
 
       <label class="check"><input type="checkbox" id="dividir" ${estado.dividir ? 'checked' : ''}> Pagou com duas formas (ex.: parte no PIX, parte no dinheiro)</label>
       ${estado.dividir ? `
@@ -180,16 +171,6 @@ export async function telaReceber(_usuario, param) {
     }));
     caixa.querySelectorAll('[data-forma2]').forEach((b) => b.addEventListener('click', () => { estado.forma2 = b.dataset.forma2; desenhar(); }));
     caixa.querySelector('#dividir').addEventListener('change', (ev) => { estado.dividir = ev.target.checked; desenhar(); });
-    const rec = caixa.querySelector('#recebido');
-    rec?.addEventListener('input', () => {
-      estado.recebido = rec.value;
-      const troco = lerValor(rec.value) - total();
-      const p = caixa.querySelector('.troco');
-      if (Number.isFinite(troco) && troco >= 0) {
-        if (p) p.innerHTML = `Troco: <strong>${reais(troco)}</strong>`;
-        else rec.closest('label').insertAdjacentHTML('afterend', `<p class="troco">Troco: <strong>${reais(troco)}</strong></p>`);
-      } else p?.remove();
-    });
     const v1 = caixa.querySelector('#valor1');
     v1?.addEventListener('change', () => { estado.valor1 = v1.value; desenhar(); });
 
@@ -206,11 +187,9 @@ export async function telaReceber(_usuario, param) {
       pagamentos = pagamentos.filter((p) => p.valor > 0);
       if (!t) pagamentos = [];
       const r = await dados.fecharComanda({ ag, cliente, itens: estado.itens, desconto: estado.desconto, pagamentos });
-      const fiado = pagamentos.find((p) => p.forma === 'fiado');
       caixa.innerHTML = `
         <h1>Recebido!</h1>
-        <p class="sucesso">${cliente ? esc(cliente.nome) : 'Venda avulsa'} · ${reais(r.total)} · ${pagamentos.map((p) => `${FORMAS[p.forma]} ${reais(p.valor)}`).join(' + ') || 'sem valor'}</p>
-        ${fiado ? `<p class="aviso-amarelo">${reais(fiado.valor)} ficou no fiado. Agora ${esc(cliente.nome.split(' ')[0])} deve ${reais((cliente.saldoDevedor ?? 0) + fiado.valor)}.</p>` : ''}
+        <p class="sucesso">${cliente ? esc(cliente.nome) : 'Venda avulsa'} · ${reais(r.total)} · ${pagamentos.map((p) => `${nomeForma(p.forma)} ${reais(p.valor)}`).join(' + ') || 'sem valor'}</p>
         ${r.caixaAbertoAgora ? '<p class="nota">O caixa estava fechado e foi aberto agora, com R$ 0,00 na gaveta.</p>' : ''}
         <div class="acoes">
           <a class="btn contorno" href="#/painel">Voltar à agenda</a>
@@ -286,7 +265,7 @@ export async function telaCaixa() {
 
   const movimentos = await dados.listarMovimentos(aberto.id).catch(() => []);
   const s = somarCaixa(aberto, movimentos);
-  const nomeMov = { comanda: 'Atendimento', fiado: 'Fiado recebido', entrada: 'Entrada', retirada: 'Retirada' };
+  const nomeMov = { comanda: 'Atendimento', entrada: 'Entrada', retirada: 'Retirada' };
 
   caixa.innerHTML = `
     ${pegarAviso()}
@@ -335,7 +314,7 @@ export async function telaCaixa() {
     ${movimentos.length ? `<ul class="historico">${movimentos.map((m) => `
       <li><div class="linha-simples">
         <span>${horaTexto(m.criadoEm)}</span>
-        <span>${esc(m.descricao || nomeMov[m.tipo])}<span class="det"> · ${m.tipo === 'retirada' || m.tipo === 'entrada' ? nomeMov[m.tipo] : FORMAS[m.forma]}</span></span>
+        <span>${esc(m.descricao || nomeMov[m.tipo])}<span class="det"> · ${m.tipo === 'retirada' || m.tipo === 'entrada' ? nomeMov[m.tipo] : nomeForma(m.forma)}</span></span>
         <span class="${m.tipo === 'retirada' ? 'negativo' : 'positivo'}">${m.tipo === 'retirada' ? '−' : '+'}${reais(m.valor)}</span>
       </div></li>`).join('')}</ul>` : '<p class="vazio">Nada ainda neste caixa.</p>'}
     ${historico}`;
@@ -444,24 +423,6 @@ export async function telaProdutos() {
   }
 }
 
-// ---------- quem deve (fiado) ----------
-
-export async function telaDevedores() {
-  app.innerHTML = `${abas('#/painel/fiado')}<div class="estreito"><p class="carregando">Carregando…</p></div>`;
-  const caixa = app.querySelector('.estreito');
-  const devedores = await dados.listarDevedores().catch(() => null);
-  if (!devedores) { caixa.innerHTML = '<h1>Quem deve</h1><p class="erro">Não foi possível carregar.</p>'; return; }
-  const total = devedores.reduce((s, c) => s + c.saldoDevedor, 0);
-  caixa.innerHTML = `
-    <h1>Quem deve</h1>
-    <p class="sub">Clientes com fiado em aberto. Toque no nome para receber.</p>
-    <div class="gaveta"><span>Total em aberto</span><strong>${reais(total)}</strong></div>
-    ${devedores.length ? `<ul class="historico">${devedores.map((c) => `
-      <li><a href="#/painel/cliente/${esc(c.id)}">
-        <span>${esc(c.nome)}</span><span></span><span class="negativo">${reais(c.saldoDevedor)}</span>
-      </a></li>`).join('')}</ul>` : '<p class="vazio">Ninguém devendo. 👍</p>'}`;
-}
-
 // ---------- resumo (levantamentos) ----------
 
 const PERIODOS = {
@@ -505,7 +466,6 @@ export async function telaResumo() {
   }
   const comandas = r.comandas.filter((c) => c.status !== 'cancelada');
   const faturamento = arred(comandas.reduce((s, c) => s + c.total, 0));
-  const fiado = arred(comandas.reduce((s, c) => s + (c.fiado ?? 0), 0));
   const contagem = (st) => r.agendamentos.filter((a) => a.status === st).length;
   const atendidos = contagem('Concluido');
   const faltas = contagem('Faltou');
@@ -528,7 +488,6 @@ export async function telaResumo() {
     return linhas.length ? `<ul class="historico">${linhas.map(([nome, v]) => `
       <li><div class="linha-simples"><span>${v.qtd}×</span><span>${esc(nome)}</span><span>${reais(v.valor)}</span></div></li>`).join('')}</ul>` : `<p class="vazio">${vazio}</p>`;
   };
-  const devendo = r.devedores.reduce((s, c) => s + c.saldoDevedor, 0);
 
   el.innerHTML = `
     <p class="nota">${esc(maiuscula(dataTexto(dataLocal(ini, '12:00'), { day: '2-digit', month: '2-digit' })))}${fim !== somarDias(ini, 1) ? ` a ${esc(dataTexto(dataLocal(somarDias(fim, -1), '12:00'), { day: '2-digit', month: '2-digit' }))}` : ''}</p>
@@ -538,19 +497,16 @@ export async function telaResumo() {
       <div><strong>${reais(comandas.length ? arred(faturamento / comandas.length) : 0)}</strong><span>ticket médio</span></div>
       <div><strong>${faltas}</strong><span>${faltas === 1 ? 'falta' : 'faltas'}</span></div>
     </div>
-    <p class="nota">${cancelados} ${cancelados === 1 ? 'cancelado' : 'cancelados'} no período${fiado ? ` · ${reais(fiado)} foi para o fiado` : ''}.</p>
+    <p class="nota">${cancelados} ${cancelados === 1 ? 'cancelado' : 'cancelados'} no período.</p>
 
     <h2>Como pagaram</h2>
-    ${Object.keys(porForma).length ? `<div class="numeros quatro">${Object.entries(FORMAS).filter(([k]) => porForma[k]).map(([k, t]) => `<div><strong>${reais(porForma[k])}</strong><span>${t}</span></div>`).join('')}</div>` : '<p class="vazio">Nenhum pagamento no período.</p>'}
+    ${Object.keys(porForma).length ? `<div class="numeros quatro">${Object.entries(porForma).map(([k]) => [k, nomeForma(k)]).map(([k, t]) => `<div><strong>${reais(porForma[k])}</strong><span>${t}</span></div>`).join('')}</div>` : '<p class="vazio">Nenhum pagamento no período.</p>'}
 
     <h2>Serviços</h2>
     ${tabela(porServico, 'Nenhum serviço recebido no período.')}
 
     <h2>Produtos vendidos</h2>
-    ${tabela(porProduto, 'Nenhum produto vendido no período.')}
-
-    <h2>Fiado em aberto (hoje)</h2>
-    <p><a href="#/painel/fiado">${reais(devendo)} de ${r.devedores.length} ${r.devedores.length === 1 ? 'cliente' : 'clientes'}</a></p>`;
+    ${tabela(porProduto, 'Nenhum produto vendido no período.')}`;
 }
 
 // ---------- menu "Mais" ----------
@@ -562,17 +518,14 @@ export async function telaMais() {
       <h1>Mais</h1>
       <ul class="menu-mais">
         <li><a href="#/painel/resumo">${icone('grafico')}<span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
-        <li><a href="#/painel/fiado">${icone('alerta')}<span><strong>Quem deve</strong><span class="det" id="mais-fiado">Fiado em aberto</span></span></a></li>
         <li><a href="#/painel/produtos">${icone('caixa')}<span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
         <li><a href="#/painel/servicos">${icone('tesoura')}<span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
         <li><a href="#/painel/horarios">${icone('relogio')}<span><strong>Horários</strong><span class="det">Expediente, horários extras e folgas</span></span></a></li>
       </ul>
     </div>`;
-  // Avisos rápidos: quanto está no fiado e quantos produtos estão acabando
-  const [devedores, produtos] = await Promise.all([dados.listarDevedores().catch(() => []), dados.listarProdutos().catch(() => [])]);
-  const elFiado = app.querySelector('#mais-fiado');
+  // Aviso rápido: quantos produtos estão acabando
+  const produtos = await dados.listarProdutos().catch(() => []);
   const elProd = app.querySelector('#mais-produtos');
-  if (elFiado && devedores.length) elFiado.textContent = `${reais(devedores.reduce((s, c) => s + c.saldoDevedor, 0))} de ${devedores.length} ${devedores.length === 1 ? 'cliente' : 'clientes'}`;
   const acabando = produtos.filter((p) => p.estoque <= (p.estoqueMinimo ?? 0));
   if (elProd && acabando.length) { elProd.textContent = `${acabando.length} ${acabando.length === 1 ? 'produto acabando' : 'produtos acabando'}`; elProd.classList.add('negativo'); }
 }

@@ -24,8 +24,8 @@ tempo (dia) e lista (semana) em tempo real; marcar horário para quem ligou (cli
 ou novo, também fora do expediente); clientes fixos (toda semana / a cada 15 dias, sempre 12
 semanas reservadas); detalhe do atendimento com lembrete no WhatsApp, confirmado, observação,
 atendido / faltou / remarcar / cancelar com motivo; lista de clientes com busca, aniversário e
-ficha com histórico e fiado; receber (comanda com produtos, desconto, dinheiro / PIX / débito /
-crédito / fiado, duas formas, troco); caixa do dia (entradas, retiradas, conferência e fechamento);
+ficha com histórico; receber (comanda com produtos, desconto, dinheiro / PIX / débito /
+crédito, duas formas); caixa do dia (entradas, retiradas, conferência e fechamento);
 produtos com baixa automática de estoque; quem deve; resumo do período; serviços, horário de
 trabalho, horários extras e folgas.
 
@@ -89,7 +89,7 @@ Regras do banco: `npx firebase deploy --only firestore`.
 | `src/painel.js` | Painel do dono: agenda em linha do tempo, detalhe do atendimento, remarcar, serviços, horários, extras e folgas |
 | `src/painel-marcar.js` | Dono marca horário (cliente da lista ou novo, fora do expediente, cliente fixo) |
 | `src/painel-clientes.js` | Lista de clientes com busca e ficha do cliente (histórico, WhatsApp) |
-| `src/painel-caixa.js` | Receber (comanda), caixa do dia, produtos e estoque, quem deve (fiado), resumo e menu Mais |
+| `src/painel-caixa.js` | Receber (comanda), caixa do dia, produtos e estoque, resumo e menu Mais |
 | `src/painel-comum.js` | Abas do painel, textos de data e mensagens prontas de WhatsApp |
 | `src/seletor.js` | Escolha de dia e horário (usado no agendar e no remarcar) |
 | `src/ui.js` | Utilidades de tela (formatação, WhatsApp, avisos) |

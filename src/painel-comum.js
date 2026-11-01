@@ -6,7 +6,7 @@ import { linkWhats, numeroWhats, icone } from './ui.js';
 
 // Barra de navegação do painel (embaixo no celular, onde o dedo alcança), com o "+"
 // de marcar horário no meio. O resto das telas fica dentro de "Mais".
-const DENTRO_DO_MAIS = ['#/painel/mais', '#/painel/resumo', '#/painel/fiado', '#/painel/produtos', '#/painel/servicos', '#/painel/horarios'];
+const DENTRO_DO_MAIS = ['#/painel/mais', '#/painel/resumo', '#/painel/produtos', '#/painel/servicos', '#/painel/horarios'];
 export function abas(atual, linkMarcar = '#/painel/marcar') {
   const marcada = DENTRO_DO_MAIS.includes(atual) ? '#/painel/mais' : atual;
   const item = (h, ico, t) => `<a href="${h}" class="${h === marcada ? 'atual' : ''}"${h === marcada ? ' aria-current="page"' : ''}>${icone(ico)}<span>${t}</span></a>`;

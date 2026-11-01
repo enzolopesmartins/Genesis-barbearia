@@ -10,7 +10,7 @@ import { seletorHorario } from './seletor.js';
 import {
   abas, maiuscula, quandoTexto, zapLembrete, zapCancelado, zapMarcado,
 } from './painel-comum.js';
-import { FORMAS } from './painel-caixa.js';
+import { nomeForma } from './painel-caixa.js';
 import * as dados from './dados.js';
 
 // ---------- agenda ----------
@@ -323,8 +323,7 @@ export async function telaAtendimento(_usuario, id) {
       <span class="etiqueta ${esc(ag.status)}">${esc(statusTexto(ag.status))}</span></p>
 
     ${ficha?.observacao ? `<p class="obs-destaque">${icone('alerta')} ${esc(ficha.observacao)}</p>` : ''}
-    ${ficha?.saldoDevedor > 0 ? `<p class="aviso-amarelo">Deve <strong>${reais(ficha.saldoDevedor)}</strong> no fiado. <a href="#/painel/cliente/${esc(ag.clienteUid)}">Ver ficha</a></p>` : ''}
-    ${comanda ? `<p class="sucesso">${icone('check')} Pago ${reais(comanda.total)} · ${comanda.pagamentos.map((p) => `${FORMAS[p.forma]} ${reais(p.valor)}`).join(' + ') || 'sem valor'}${comanda.itens.length > 1 ? ` · ${comanda.itens.map((i) => `${i.qtd > 1 ? `${i.qtd}× ` : ''}${esc(i.nome)}`).join(', ')}` : ''}</p>` : ''}
+    ${comanda ? `<p class="sucesso">${icone('check')} Pago ${reais(comanda.total)} · ${comanda.pagamentos.map((p) => `${nomeForma(p.forma)} ${reais(p.valor)}`).join(' + ') || 'sem valor'}${comanda.itens.length > 1 ? ` · ${comanda.itens.map((i) => `${i.qtd > 1 ? `${i.qtd}× ` : ''}${esc(i.nome)}`).join(', ')}` : ''}</p>` : ''}
     ${ag.status === 'Cancelado' ? `<p class="aviso-amarelo">Cancelado pelo ${ag.canceladoPor === 'dono' ? 'dono' : 'cliente'}${ag.motivoCancelamento ? `: ${esc(ag.motivoCancelamento)}` : '.'}</p>` : ''}
 
     <div class="acoes-ficha">

@@ -471,9 +471,9 @@ export async function listarCaixasFechados() {
 }
 
 // ---------- comanda (receber) ----------
-// Tudo num lote só: comanda, baixa no estoque, dinheiro no caixa, fiado e atendimento concluído.
+// Tudo num lote só: comanda, baixa no estoque, dinheiro no caixa e atendimento concluído.
 // itens: [{ tipo: 'servico'|'produto', id, nome, preco, qtd }]
-// pagamentos: [{ forma: 'dinheiro'|'pix'|'debito'|'credito'|'fiado', valor }]
+// pagamentos: [{ forma: 'dinheiro'|'pix'|'debito'|'credito', valor }]
 export async function fecharComanda({ ag = null, cliente = null, itens, desconto = 0, pagamentos }) {
   const caixa = await garantirCaixa();
   const subtotal = itens.reduce((s, i) => s + i.preco * i.qtd, 0);
@@ -481,13 +481,12 @@ export async function fecharComanda({ ag = null, cliente = null, itens, desconto
   const agora = Timestamp.now();
   const lote = writeBatch(db);
   const comandaRef = doc(collection(db, 'comandas'));
-  const fiado = pagamentos.filter((p) => p.forma === 'fiado').reduce((s, p) => s + p.valor, 0);
 
   lote.set(comandaRef, {
     agendamentoId: ag?.id ?? null,
     clienteId: cliente?.id ?? null,
     clienteNome: cliente?.nome ?? 'Venda avulsa',
-    itens, subtotal, desconto, total, pagamentos, fiado,
+    itens, subtotal, desconto, total, pagamentos,
     caixaId: caixa.id,
     status: 'fechada',
     criadaEm: agora,
@@ -496,15 +495,10 @@ export async function fecharComanda({ ag = null, cliente = null, itens, desconto
     lote.update(doc(db, 'produtos', i.id), { estoque: increment(-i.qtd) });
   }
   for (const p of pagamentos) {
-    if (p.forma === 'fiado') {
-      lote.set(doc(collection(db, 'fiados')), { clienteId: cliente.id, clienteNome: cliente.nome, tipo: 'divida', valor: p.valor, comandaId: comandaRef.id, criadoEm: agora });
-      lote.update(doc(db, 'clientes', cliente.id), { saldoDevedor: increment(p.valor) });
-    } else {
-      lote.set(doc(collection(db, 'movimentos')), {
-        caixaId: caixa.id, tipo: 'comanda', forma: p.forma, valor: p.valor, comandaId: comandaRef.id,
-        descricao: cliente?.nome ?? 'Venda avulsa', criadoEm: agora,
-      });
-    }
+    lote.set(doc(collection(db, 'movimentos')), {
+      caixaId: caixa.id, tipo: 'comanda', forma: p.forma, valor: p.valor, comandaId: comandaRef.id,
+      descricao: cliente?.nome ?? 'Venda avulsa', criadoEm: agora,
+    });
   }
   if (ag) lote.update(doc(db, 'agendamentos', ag.id), { status: 'Concluido', comandaId: comandaRef.id });
   await lote.commit();
@@ -521,38 +515,12 @@ export async function listarComandas(inicio, fim) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), criadaEm: d.data().criadaEm.toDate() }));
 }
 
-// ---------- fiado ----------
-
-export async function listarDevedores() {
-  const snap = await getDocs(query(collection(db, 'clientes'), where('saldoDevedor', '>', 0)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.saldoDevedor - a.saldoDevedor);
-}
-
-export async function historicoFiado(clienteId) {
-  const snap = await getDocs(query(collection(db, 'fiados'), where('clienteId', '==', clienteId)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data(), criadoEm: d.data().criadoEm.toDate() })).sort((a, b) => b.criadoEm - a.criadoEm);
-}
-
-// Cliente pagou (tudo ou parte) do que devia: abate o saldo e o dinheiro entra no caixa
-export async function receberFiado(cliente, valor, forma) {
-  const caixa = await garantirCaixa();
-  const agora = Timestamp.now();
-  const lote = writeBatch(db);
-  lote.set(doc(collection(db, 'fiados')), { clienteId: cliente.id, clienteNome: cliente.nome, tipo: 'pagamento', valor, forma, criadoEm: agora });
-  lote.update(doc(db, 'clientes', cliente.id), { saldoDevedor: increment(-valor) });
-  lote.set(doc(collection(db, 'movimentos')), {
-    caixaId: caixa.id, tipo: 'fiado', forma, valor, descricao: `Fiado pago · ${cliente.nome}`, criadoEm: agora,
-  });
-  await lote.commit();
-}
-
 // ---------- resumo (levantamentos) ----------
 
 export async function dadosResumo(inicio, fim) {
-  const [comandas, ags, devedores] = await Promise.all([
+  const [comandas, ags] = await Promise.all([
     listarComandas(inicio, fim),
     getDocs(query(collection(db, 'agendamentos'), where('inicio', '>=', ts(inicio)), where('inicio', '<', ts(fim)))),
-    listarDevedores(),
   ]);
-  return { comandas, agendamentos: ags.docs.map(comDatas), devedores };
+  return { comandas, agendamentos: ags.docs.map(comDatas) };
 }

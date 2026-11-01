@@ -11,6 +11,7 @@ import * as marcar from './painel-marcar.js';
 import * as clientesPainel from './painel-clientes.js';
 import * as caixaPainel from './painel-caixa.js';
 import * as dados from './dados.js';
+import { iniciarAtualizacao } from './atualizacao.js';
 
 let usuario = null;
 let usuarioCarregado = false;
@@ -41,7 +42,6 @@ const DO_DONO = {
   '#/painel/receber/': caixaPainel.telaReceber,
   '#/painel/caixa': caixaPainel.telaCaixa,
   '#/painel/produtos': caixaPainel.telaProdutos,
-  '#/painel/fiado': caixaPainel.telaDevedores,
   '#/painel/resumo': caixaPainel.telaResumo,
   '#/painel/mais': caixaPainel.telaMais,
   '#/painel/servicos': painel.telaServicos,
@@ -127,6 +127,7 @@ document.title = `${BARBEARIA.nome} | Agende seu horário`;
 rodape();
 
 window.addEventListener('hashchange', render);
+iniciarAtualizacao();
 dados.observarUsuario((u) => {
   const mudouPessoa = u?.uid !== usuario?.uid;
   usuario = u;
