@@ -520,7 +520,7 @@ export async function telaMais() {
         <li><a href="#/painel/resumo">${icone('grafico')}<span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
         <li><a href="#/painel/produtos">${icone('caixa')}<span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
         <li><a href="#/painel/servicos">${icone('tesoura')}<span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
-        <li><a href="#/painel/horarios">${icone('relogio')}<span><strong>Horários</strong><span class="det">Expediente, horários extras e folgas</span></span></a></li>
+        <li><a href="#/painel/horarios">${icone('relogio')}<span><strong>Horários</strong><span class="det">Expediente e horários extras</span></span></a></li>
       </ul>
     </div>`;
   // Aviso rápido: quantos produtos estão acabando

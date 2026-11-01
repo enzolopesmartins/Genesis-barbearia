@@ -1356,8 +1356,32 @@ body.modo-painel main { padding-bottom: 104px; }
 .fd-dia.selecionada .fd-sem { border-color: rgba(23, 18, 10, .25); }
 
 .agenda-dia { padding-top: 12px; }
-.agenda-titulo-dia { margin: 0 0 10px; }
+.agenda-titulo-dia { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; }
+.agenda-titulo-dia p { margin: 0; min-width: 0; }
 .agenda-titulo-dia span { color: var(--suave); font-size: .92rem; }
+.agenda-titulo-dia .btn-mini { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 12px; text-decoration: none; color: var(--texto); }
+.agenda-titulo-dia .btn-mini .icone, .cartao-bloqueio .icone { width: 16px; height: 16px; }
+
+/* Horário bloqueado no dia (folga, consulta): no topo da lista, com "Desbloquear" */
+#bloqueios-dia { display: grid; gap: 8px; }
+#bloqueios-dia:not(:empty) { margin-bottom: 8px; }
+.cartao-bloqueio {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--raio);
+  border: 1px dashed rgba(248, 113, 113, .45);
+  background: repeating-linear-gradient(135deg, rgba(248, 113, 113, .07) 0 8px, transparent 8px 16px);
+  color: var(--perigo);
+}
+.cb-info { display: grid; min-width: 0; color: var(--texto); }
+.cb-info .det { color: var(--suave); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cartao-bloqueio .btn-mini { min-height: 36px; padding: 6px 10px; }
+.mais-dias summary { cursor: pointer; color: var(--suave); font-size: .92rem; }
+.mais-dias[open] summary { margin-bottom: 8px; }
+.cartao-form .btn .icone { width: 18px; height: 18px; vertical-align: -3px; }
 
 .lista-ag { display: grid; gap: 8px; }
 .cartao-ag {

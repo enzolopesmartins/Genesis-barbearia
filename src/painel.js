@@ -1,5 +1,5 @@
 // Painel do dono (seções 8.2 e 11 do guia): agenda em linha do tempo, detalhe do
-// atendimento, serviços, horário de trabalho, horários extras e folgas.
+// atendimento, bloquear horário, serviços, horário de trabalho e horários extras.
 // Só quem está em "donos" chega aqui; a proteção de verdade são as regras do Firestore.
 import { diaISO, somarDias, dataLocal, diaDaSemana, horaTexto, dataTexto } from './agenda.js';
 import {
@@ -63,7 +63,11 @@ export function telaAgenda() {
     </div>
     ${fileiraDeDias()}
     <div class="agenda-dia">
-      <p class="agenda-titulo-dia"><strong>${esc(titulo)}</strong> <span id="resumo"></span></p>
+      <div class="agenda-titulo-dia">
+        <p><strong>${esc(titulo)}</strong> <span id="resumo"></span></p>
+        <a class="btn-mini" href="#/painel/bloquear/dia=${vista.dia}">${icone('cadeado')} Bloquear</a>
+      </div>
+      <div id="bloqueios-dia"></div>
       <div id="agenda"><p class="carregando">Carregando…</p></div>
     </div>`;
   primeirosPassos();
@@ -87,9 +91,33 @@ export function telaAgenda() {
 
   const elAgenda = app.querySelector('#agenda');
   const elResumo = app.querySelector('#resumo');
+  const elBloqueios = app.querySelector('#bloqueios-dia');
   let ags = null;
-  let dadosDia = null; // expediente, extras e folgas (para a grade)
+  let dadosDia = null; // expediente, extras e bloqueios do dia
   let conhecidos = null; // IDs já vistos, para avisar de agendamento novo
+
+  // Horários bloqueados do dia, no topo, cada um com "Desbloquear"
+  const desenharBloqueios = () => {
+    const bls = dadosDia?.bloqueios ?? [];
+    elBloqueios.innerHTML = bls.map((b) => `
+      <div class="cartao-bloqueio">
+        <span>${icone('cadeado')}</span>
+        <span class="cb-info"><strong>Bloqueado · ${esc(textoBloqueioNoDia(b, vista.dia))}</strong>${b.motivo ? `<span class="det">${esc(b.motivo)}</span>` : ''}</span>
+        <button type="button" class="btn-mini" data-desbloquear="${esc(b.id)}">Desbloquear</button>
+      </div>`).join('');
+    elBloqueios.querySelectorAll('[data-desbloquear]').forEach((btn) => btn.addEventListener('click', async () => {
+      if (!confirm('Desbloquear? Esses horários voltam a aparecer para os clientes.')) return;
+      btn.disabled = true;
+      try {
+        await dados.removerBloqueio(btn.dataset.desbloquear);
+        avisar('Desbloqueado. Os horários voltaram a aparecer para os clientes.');
+      } catch (e) {
+        console.error(e);
+        avisar('Não foi possível desbloquear. Tente de novo.');
+      }
+      telaAgenda.recarregar();
+    }));
+  };
 
   const desenhar = () => {
     if (!ags || (vista.formato === 'grade' && !dadosDia)) return;
@@ -100,7 +128,10 @@ export function telaAgenda() {
       ? `· ${ativos.length} ${ativos.length === 1 ? 'atendimento' : 'atendimentos'} · ${reais(ativos.filter((a) => a.status !== 'Faltou').reduce((s, a) => s + a.preco, 0))}`
       : '';
 
-    if (!ativos.length && !vista.cancelados) {
+    const diaTodoBloqueado = (dadosDia?.bloqueios ?? []).some((b) => textoBloqueioNoDia(b, vista.dia) === 'dia inteiro');
+    if (!ativos.length && !vista.cancelados && diaTodoBloqueado) {
+      elAgenda.innerHTML = '';
+    } else if (!ativos.length && !vista.cancelados) {
       elAgenda.innerHTML = `
         <div class="dia-vazio">
           <span class="dv-icone">${icone('calendario')}</span>
@@ -127,11 +158,9 @@ export function telaAgenda() {
       .catch(() => { observacoesCarregadas = false; });
   }
 
-  if (vista.formato === 'grade') {
-    dados.dadosDoDia(vista.dia)
-      .then((d) => { dadosDia = d; desenhar(); })
-      .catch((e) => { console.error(e); dadosDia = { barbeiro: { horarios: {} }, extras: [], bloqueios: [] }; desenhar(); });
-  }
+  dados.dadosDoDia(vista.dia)
+    .then((d) => { dadosDia = d; desenharBloqueios(); desenhar(); })
+    .catch((e) => { console.error(e); dadosDia = { barbeiro: { horarios: {} }, extras: [], bloqueios: [] }; desenhar(); });
 
   // Tempo real: a agenda atualiza sozinha quando um cliente marca ou cancela
   const parar = dados.observarAgenda(dataLocal(ini, '00:00'), dataLocal(fim, '00:00'), (lista) => {
@@ -257,7 +286,7 @@ function linhaDoTempo(dia, ags, dadosDia) {
     <div class="linha-tempo" style="height:${(ate - de) * PX_MIN}px" data-de="${de}">
       ${horas.map((m) => `<div class="lt-hora" style="top:${y(m)}px"><span>${minParaHhmm(m)}</span></div>`).join('')}
       ${fechadas.filter(([a, b]) => b > a).map(([a, b]) => `<div class="lt-fechado" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>Fechado</span></div>`).join('')}
-      ${folgas.map((f) => `<div class="lt-fechado folga" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Folga${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
+      ${folgas.map((f) => `<div class="lt-fechado folga" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
       ${ags.map((a) => {
         const m1 = minutosDoDia(dia, a.inicio);
         const m2 = minutosDoDia(dia, a.fim);
@@ -281,7 +310,7 @@ function ligarLinhaDoTempo(el, dia) {
   if (!linha) return;
   // Toque num espaço vazio: abre "Marcar horário" já com o dia e a hora
   linha.addEventListener('click', (ev) => {
-    if (ev.target.closest('.lt-bloco')) return;
+    if (ev.target.closest('.lt-bloco, .folga')) return;
     const r = linha.getBoundingClientRect();
     const minuto = Number(linha.dataset.de) + (ev.clientY - r.top) / PX_MIN;
     const hora = minParaHhmm(Math.floor(minuto / 30) * 30);
@@ -613,7 +642,7 @@ export async function telaServicos() {
   }
 }
 
-// ---------- horários: expediente, extras e folgas ----------
+// ---------- horários: expediente e extras ----------
 
 const DIAS = [['seg', 'Segunda'], ['ter', 'Terça'], ['qua', 'Quarta'], ['qui', 'Quinta'], ['sex', 'Sexta'], ['sab', 'Sábado'], ['dom', 'Domingo']];
 
@@ -646,28 +675,11 @@ export async function telaHorarios() {
       </form>
       <div class="lista" id="lista-extras"></div>
 
-      <h2>Fechar dia ou período (folga)</h2>
-      <p class="nota">Os agendamentos já marcados nesse período continuam. Se precisar, cancele pela agenda e avise o cliente.</p>
-      <form id="form-folga" class="cartao-form">
-        <div class="campos-linha">
-          <label>De <input name="de" type="date" required></label>
-          <label>Até <input name="ate" type="date"></label>
-        </div>
-        <label class="check"><input type="checkbox" name="inteiro" checked> Dia inteiro</label>
-        <div class="campos-linha" data-horas hidden>
-          <label>Das <input name="hDe" type="time" step="1800"></label>
-          <label>Até <input name="hAte" type="time" step="1800"></label>
-        </div>
-        <label>Motivo (opcional, os clientes não veem) <input name="motivo" maxlength="60"></label>
-        <p class="erro" hidden></p>
-        <button class="btn">Fechar período</button>
-      </form>
-      <div class="lista" id="lista-folgas"></div>
+      <p class="nota">Para bloquear um dia ou um horário (folga, consulta, férias), use o botão <strong>Bloquear</strong> na <a href="#/painel">Agenda</a>.</p>
     </div>`;
 
   semana();
   extras();
-  folgas();
 }
 
 async function semana() {
@@ -744,35 +756,90 @@ async function extras() {
     avisar('Horário extra aberto. Já aparece para os clientes.');
     ir('#/painel/horarios');
   });
-  listaPeriodos(app.querySelector('#lista-extras'), dados.listarExtras, dados.removerExtra, 'Nenhum horário extra aberto.', 'Fechar este horário extra?');
+  listaPeriodos(app.querySelector('#lista-extras'), dados.listarExtras, dados.removerExtra, 'Nenhum horário extra aberto.', 'Fechar este horário extra?', '#/painel/horarios');
 }
 
-async function folgas() {
-  const form = app.querySelector('#form-folga');
-  form.de.min = diaISO(new Date());
-  form.inteiro.addEventListener('change', () => { form.querySelector('[data-horas]').hidden = form.inteiro.checked; });
+// ---------- bloquear horário (aberto pela agenda, já com o dia escolhido) ----------
+
+export function telaBloquear(_usuario, param) {
+  const hoje = diaISO(new Date());
+  const pedido = new URLSearchParams(param ?? '').get('dia');
+  const dia = pedido && pedido >= hoje ? pedido : hoje;
+
+  app.innerHTML = `
+    ${abas('#/painel')}
+    <div class="estreito">
+      <h1>Bloquear horário</h1>
+      <p class="nota">Os clientes não conseguem marcar nos horários bloqueados.</p>
+      <form id="form-bloqueio" class="cartao-form">
+        <label>Dia <input name="de" type="date" required min="${hoje}" value="${dia}"></label>
+        <div class="chips" role="radiogroup" aria-label="O que bloquear">
+          <button type="button" class="chip selecionada" data-tipo="inteiro" role="radio" aria-checked="true">Dia inteiro</button>
+          <button type="button" class="chip" data-tipo="periodo" role="radio" aria-checked="false">Só um horário</button>
+        </div>
+        <div class="campos-linha" data-horas hidden>
+          <label>Das <input name="hDe" type="time" step="1800"></label>
+          <label>Até <input name="hAte" type="time" step="1800"></label>
+        </div>
+        <details class="mais-dias">
+          <summary>Bloquear vários dias seguidos (férias)</summary>
+          <label>Até o dia <input name="ate" type="date" min="${hoje}"></label>
+        </details>
+        <label>Motivo (opcional, os clientes não veem) <input name="motivo" maxlength="60" placeholder="Ex.: consulta médica"></label>
+        <p class="nota">Quem já tinha marcado nesse horário continua marcado. Se precisar, cancele pela agenda e avise o cliente.</p>
+        <p class="erro" hidden></p>
+        <button class="btn">${icone('cadeado')} Bloquear</button>
+      </form>
+      <h2>Próximos bloqueios</h2>
+      <div class="lista" id="lista-bloqueios"></div>
+      <div class="links"><a href="#/painel">Voltar à agenda</a></div>
+    </div>`;
+
+  const form = app.querySelector('#form-bloqueio');
+  let inteiro = true;
+  form.querySelectorAll('[data-tipo]').forEach((b) => b.addEventListener('click', () => {
+    inteiro = b.dataset.tipo === 'inteiro';
+    form.querySelectorAll('[data-tipo]').forEach((x) => {
+      x.classList.toggle('selecionada', x === b);
+      x.setAttribute('aria-checked', String(x === b));
+    });
+    form.querySelector('[data-horas]').hidden = inteiro;
+    if (!inteiro) form.hDe.focus();
+  }));
+
   enviar(form, async (f) => {
     const ateDia = f.ate.value || f.de.value;
-    if (ateDia < f.de.value) throw erroTela('A data final precisa ser igual ou depois da inicial.');
+    if (ateDia < f.de.value) throw erroTela('O último dia precisa ser igual ou depois do primeiro.');
     let inicio;
     let fim;
-    if (f.inteiro.checked) {
+    if (inteiro) {
       inicio = dataLocal(f.de.value, '00:00');
       fim = dataLocal(somarDias(ateDia, 1), '00:00');
     } else {
-      if (!f.hDe.value || !f.hAte.value) throw erroTela('Preencha o horário, ou marque "Dia inteiro".');
+      if (!f.hDe.value || !f.hAte.value) throw erroTela('Preencha o horário (das… até…), ou escolha "Dia inteiro".');
       inicio = dataLocal(f.de.value, f.hDe.value);
       fim = dataLocal(ateDia, f.hAte.value);
       if (fim <= inicio) throw erroTela('O fim precisa ser depois do início.');
     }
     await dados.criarBloqueio({ inicio, fim, motivo: f.motivo.value.trim() });
-    avisar('Período fechado. Esses horários não aparecem mais para os clientes.');
-    ir('#/painel/horarios');
+    vista.dia = f.de.value;
+    avisar('Bloqueado. Esses horários não aparecem mais para os clientes.');
+    ir('#/painel');
   });
-  listaPeriodos(app.querySelector('#lista-folgas'), dados.listarBloqueios, dados.removerBloqueio, 'Nenhuma folga marcada.', 'Reabrir este período?');
+  listaPeriodos(app.querySelector('#lista-bloqueios'), dados.listarBloqueios, dados.removerBloqueio, 'Nenhum horário bloqueado.', 'Desbloquear? Esses horários voltam a aparecer para os clientes.', `#/painel/bloquear/dia=${dia}`, 'Desbloquear');
 }
 
-async function listaPeriodos(el, listar, remover, vazio, pergunta) {
+// Como o bloqueio aparece no dia escolhido da agenda: "dia inteiro" ou "14:00 às 16:00"
+function textoBloqueioNoDia(b, dia) {
+  const ini = dataLocal(dia, '00:00');
+  const fimDia = dataLocal(somarDias(dia, 1), '00:00');
+  const de = b.inicio > ini ? b.inicio : ini;
+  const ate = b.fim < fimDia ? b.fim : fimDia;
+  if (de.getTime() === ini.getTime() && ate.getTime() === fimDia.getTime()) return 'dia inteiro';
+  return `${horaTexto(de)} às ${ate.getTime() === fimDia.getTime() ? '24:00' : horaTexto(ate)}`;
+}
+
+async function listaPeriodos(el, listar, remover, vazio, pergunta, voltar, rotulo = 'Remover') {
   el.innerHTML = '<p class="carregando">Carregando…</p>';
   let itens;
   try {
@@ -788,7 +855,7 @@ async function listaPeriodos(el, listar, remover, vazio, pergunta) {
         <strong>${esc(textoPeriodo(p))}</strong>
         ${p.motivo ? `<div class="det">${esc(p.motivo)}</div>` : ''}
       </div>
-      <button class="btn-mini perigo" data-remover="${esc(p.id)}">Remover</button>
+      <button class="btn-mini perigo" data-remover="${esc(p.id)}">${rotulo}</button>
     </div>`).join('') : `<p class="vazio">${vazio}</p>`;
   el.querySelectorAll('[data-remover]').forEach((b) => b.addEventListener('click', async () => {
     if (!confirm(pergunta)) return;
@@ -800,7 +867,7 @@ async function listaPeriodos(el, listar, remover, vazio, pergunta) {
       console.error(e);
       avisar('Não foi possível remover. Tente de novo.');
     }
-    ir('#/painel/horarios');
+    ir(voltar);
   }));
 }
 

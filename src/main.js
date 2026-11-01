@@ -46,6 +46,8 @@ const DO_DONO = {
   '#/painel/mais': caixaPainel.telaMais,
   '#/painel/servicos': painel.telaServicos,
   '#/painel/horarios': painel.telaHorarios,
+  '#/painel/bloquear': painel.telaBloquear,
+  '#/painel/bloquear/': painel.telaBloquear,
   '#/painel/remarcar/': painel.telaRemarcar,
 };
 
