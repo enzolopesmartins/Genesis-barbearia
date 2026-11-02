@@ -2,9 +2,11 @@
 import { limiteAntecedencia, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, antecedenciaTexto, statusTexto, linkWhats, enviar, erroTela,
-  marcar, avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha, conferirEmail, exigirSenhaForte, mensagemErro,
+  avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha, conferirEmail, exigirSenhaForte, mensagemErro, icone,
 } from './ui.js';
 import { seletorHorario } from './seletor.js';
+import { telaEscolha } from './escolha.js';
+import { semAcento } from './painel-comum.js';
 import * as dados from './dados.js';
 
 // ---------- login ----------
@@ -164,7 +166,7 @@ export async function telaNovo(usuario, servicoInicial) {
     <h1>Novo agendamento</h1>
     <p class="sub">Escolha o serviço, o dia e o horário.</p>
     <h2>1. Serviço</h2>
-    <div class="lista" id="servicos"><p class="carregando">Carregando…</p></div>
+    <div id="servicos"><p class="carregando">Carregando…</p></div>
     <div id="passo-data"></div>
     <div id="passo-resumo"></div>
     <div class="links"><a href="#/">Voltar</a></div>`;
@@ -184,25 +186,41 @@ export async function telaNovo(usuario, servicoInicial) {
     elServicos.innerHTML = '<p class="vazio">Nenhum serviço disponível no momento.</p>';
     return;
   }
-  elServicos.innerHTML = servicos.map((s) => `
-    <button class="opcao" data-id="${esc(s.id)}">
-      <span><span class="nome">${esc(s.nome)}</span><br><span class="det">${duracaoTexto(s.duracaoMin)}</span></span>
-      <span class="preco">${reais(s.preco)}</span>
-    </button>`).join('');
+  // Campo "Escolher serviço": abre a tela com todos os serviços e barra de busca (igual ao do dono)
+  const linhaServico = (s) => `
+    <span><span class="nome">${esc(s.nome)}</span><br><span class="det">${duracaoTexto(s.duracaoMin)}</span></span>
+    <span class="preco">${reais(s.preco)}</span>`;
+  const desenharServico = () => {
+    elServicos.innerHTML = `
+      <button type="button" class="campo-escolha ${servico ? 'escolhido' : ''}" id="campo-servico">
+        ${servico ? `<span class="ce-servico">${linhaServico(servico)}</span>` : `<span class="ce-icone">${icone('tesoura')}</span><span class="ce-vazio">Escolher serviço</span>`}
+        <span class="ce-seta" aria-hidden="true">›</span>
+      </button>`;
+    elServicos.querySelector('#campo-servico').addEventListener('click', () => telaEscolha({
+      titulo: 'Escolher serviço',
+      placeholder: 'Buscar serviço',
+      itens: servicos,
+      filtrar: (s, termo) => semAcento(s.nome).includes(termo),
+      linha: (s) => `<button type="button" class="opcao ${s === servico ? 'selecionada' : ''}" data-id="${esc(s.id)}">${linhaServico(s)}</button>`,
+      vazio: 'Nenhum serviço com esse nome.',
+      aoEscolher: escolherServico,
+    }));
+  };
 
   let seletor;
-  let diaAtual = null;
-  elServicos.querySelectorAll('.opcao').forEach((b) => b.addEventListener('click', () => {
-    servico = servicos.find((s) => s.id === b.dataset.id);
-    marcar(elServicos, b);
-    diaAtual = elData.querySelector('.dia.selecionada')?.dataset.dia ?? null;
+  function escolherServico(s) {
+    servico = s;
+    desenharServico();
+    const diaAtual = elData.querySelector('.dia.selecionada')?.dataset.dia ?? null;
     seletor = seletorHorario(elData, {
       duracaoMin: servico.duracaoMin, servicoNome: servico.nome, numero: 2, dia: diaAtual, onEscolher: escolher,
     });
     escolher(null);
     if (!diaAtual) elData.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
-  if (servicoInicial) elServicos.querySelector(`[data-id="${CSS.escape(servicoInicial)}"]`)?.click();
+  }
+  desenharServico();
+  const pedido = servicoInicial && servicos.find((s) => s.id === servicoInicial);
+  if (pedido) escolherServico(pedido);
 
   function escolher(h) {
     horario = h;
