@@ -1448,5 +1448,47 @@ body.modo-cliente { padding-bottom: 96px; }
 .mh-acao .icone { width: 18px; height: 18px; color: var(--destaque); }
 .mh-acao:hover { background: var(--cartao-2); }
 
+/* Marcar horário: campos "Escolher cliente" / "Escolher serviço" que abrem a tela de escolha */
+.campo-escolha {
+  font: inherit;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio);
+  background: var(--cartao);
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.campo-escolha:hover { border-color: var(--destaque); }
+.campo-escolha.escolhido { border-color: var(--destaque); background: var(--destaque-fundo); }
+.campo-escolha .cliente-info { flex: 1; }
+.ce-icone { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--cartao-2); color: var(--destaque); }
+.ce-icone .icone { width: 20px; height: 20px; }
+.ce-vazio { flex: 1; color: var(--suave); font-weight: 600; }
+.ce-servico { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
+.ce-servico .nome { font-weight: 700; }
+.ce-servico .det { color: var(--suave); font-size: .9rem; }
+.ce-servico .preco { font-family: var(--titulo); font-size: 1.1rem; color: var(--destaque); white-space: nowrap; }
+.ce-seta { flex: none; font-size: 1.6rem; line-height: 1; color: var(--suave); }
+
+/* Tela de escolha (cliente ou serviço), por cima de tudo, com busca */
+body.com-tela-escolha { overflow: hidden; }
+.tela-escolha { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--fundo); }
+.te-cabeca { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--borda); background: var(--cartao); }
+.te-cabeca h2 { margin: 0; font-size: 1.2rem; }
+.te-voltar { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--texto); cursor: pointer; }
+.te-voltar .icone { width: 22px; height: 22px; transform: rotate(180deg); }
+.te-corpo { flex: 1; overflow-y: auto; padding: 0 16px 32px; width: 100%; max-width: 640px; margin: 0 auto; }
+.te-corpo .busca { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 0 10px; background: var(--fundo); }
+.te-corpo .busca .icone { top: calc(50% + 1px); }
+.te-corpo > .btn.contorno, .te-corpo > .cartao-form { margin-bottom: 10px; }
+.te-lista { display: grid; gap: 8px; }
+.te-lista .cliente-linha { padding: 10px 2px; border-bottom: 1px solid var(--borda); }
+.te-lista:has(.cliente-linha) { gap: 0; }
 .fd-dia.bloqueado:not(.selecionada) { background: repeating-linear-gradient(135deg, rgba(248, 113, 113, .1) 0 6px, transparent 6px 12px), var(--cartao); border-color: rgba(248, 113, 113, .35); }
 .fd-dia.bloqueado .fd-num::after { content: " 🔒"; font-size: .65rem; vertical-align: middle; }

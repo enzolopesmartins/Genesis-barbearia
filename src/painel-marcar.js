@@ -28,7 +28,7 @@ export async function telaMarcar(_usuario, param) {
       <h2>1. Cliente</h2>
       <div id="passo-cliente"><p class="carregando">Carregando…</p></div>
       <h2>2. Serviço</h2>
-      <div class="lista" id="passo-servico"><p class="carregando">Carregando…</p></div>
+      <div id="passo-servico"></div>
       <div id="passo-data"></div>
       <div id="passo-final"></div>
       <div class="links"><a href="#/painel">Voltar à agenda</a></div>
@@ -49,99 +49,101 @@ export async function telaMarcar(_usuario, param) {
     return;
   }
 
-  // ---------- 1. cliente ----------
-  const mostrarEscolhido = () => {
+  // ---------- 1. cliente (campo que abre a tela de escolha) ----------
+  const linhaCliente = (c) => `
+    <span class="avatar">${esc(iniciais(c.nome))}</span>
+    <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>`;
+
+  const desenharCliente = () => {
     const c = escolha.cliente;
     elCliente.innerHTML = `
-      <div class="cliente-escolhido">
-        <span class="avatar">${esc(iniciais(c.nome))}</span>
-        <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>
-        <button type="button" class="btn-mini" id="trocar">Trocar</button>
-      </div>`;
-    elCliente.querySelector('#trocar').addEventListener('click', () => { escolha.cliente = null; mostrarBusca(); atualizar(); });
+      <button type="button" class="campo-escolha ${c ? 'escolhido' : ''}" id="campo-cliente">
+        ${c ? linhaCliente(c) : `<span class="ce-icone">${icone('pessoas')}</span><span class="ce-vazio">Escolher cliente</span>`}
+        <span class="ce-seta" aria-hidden="true">›</span>
+      </button>`;
+    elCliente.querySelector('#campo-cliente').addEventListener('click', escolherCliente);
   };
 
-  const mostrarBusca = () => {
-    elCliente.innerHTML = `
-      <label class="busca">
-        <span class="sr">Buscar cliente</span>
-        ${icone('lupa')}
-        <input id="busca" type="search" placeholder="Digite o nome ou o telefone" autocomplete="off">
-      </label>
-      <ul class="lista-clientes compacta" id="achados"></ul>
-      <button type="button" class="btn contorno" id="novo-cliente">${icone('mais')} Cliente novo</button>
-      <form class="cartao-form" id="form-cliente" hidden>
+  const escolherCliente = () => telaEscolha({
+    titulo: 'Escolher cliente',
+    placeholder: 'Buscar pelo nome ou telefone',
+    itens: clientes,
+    filtrar: (c, termo, digitos) => semAcento(c.nome).includes(termo)
+      || (digitos.length >= 3 && String(c.telefone ?? '').replace(/\D/g, '').includes(digitos)),
+    linha: (c) => `<button type="button" class="cliente-linha" data-id="${esc(c.id)}">${linhaCliente(c)}</button>`,
+    vazio: 'Ninguém com esse nome. Use "Cliente novo".',
+    topo: `
+      <button type="button" class="btn contorno" data-novo>${icone('mais')} Cliente novo</button>
+      <form class="cartao-form" data-form-novo hidden>
         <label>Nome <input name="nome" maxlength="60" autocomplete="off"></label>
         <label>Celular (WhatsApp) <input name="telefone" type="tel" inputmode="tel" placeholder="(35) 99999-9999"></label>
         <p class="nota">O celular é para mandar lembrete e confirmação pelo WhatsApp. Se não tiver, pode deixar em branco.</p>
         <p class="erro" hidden></p>
-        <button class="btn">Cadastrar e continuar</button>
-      </form>`;
-    const busca = elCliente.querySelector('#busca');
-    const achados = elCliente.querySelector('#achados');
-    const form = elCliente.querySelector('#form-cliente');
-    const listar = () => {
-      const termo = semAcento(busca.value.trim());
-      const digitos = busca.value.replace(/\D/g, '');
-      if (!termo) { achados.innerHTML = ''; return; }
-      const lista = clientes.filter((c) => semAcento(c.nome).includes(termo)
-        || (digitos.length >= 3 && String(c.telefone ?? '').replace(/\D/g, '').includes(digitos))).slice(0, 8);
-      achados.innerHTML = lista.length
-        ? lista.map((c) => `<li><button type="button" class="cliente-linha" data-id="${esc(c.id)}">
-            <span class="avatar">${esc(iniciais(c.nome))}</span>
-            <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>
-          </button></li>`).join('')
-        : '<li class="vazio">Ninguém com esse nome. Use "Cliente novo".</li>';
-      achados.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
-        escolha.cliente = clientes.find((c) => c.id === b.dataset.id);
-        mostrarEscolhido();
-        atualizar();
-      }));
-    };
-    busca.addEventListener('input', listar);
-    elCliente.querySelector('#novo-cliente').addEventListener('click', (ev) => {
-      ev.currentTarget.hidden = true;
-      form.hidden = false;
-      // Aproveita o que já foi digitado na busca
-      if (/\d{4}/.test(busca.value)) form.telefone.value = busca.value;
-      else form.nome.value = busca.value.trim();
-      (form.nome.value ? form.telefone : form.nome).focus();
-    });
-    enviar(form, async (f) => {
-      const nome = f.nome.value.trim();
-      if (!nome) throw erroTela('Digite o nome do cliente.');
-      let telefone = '';
-      if (f.telefone.value.trim()) {
-        telefone = formatarTelefone(f.telefone.value);
-        if (!telefone) throw erroTela('Digite o celular com DDD, por exemplo: (35) 99999-9999.');
-      }
-      const id = await dados.salvarCliente({ nome, telefone });
-      escolha.cliente = { id, nome, telefone };
-      clientes.push(escolha.cliente);
-      mostrarEscolhido();
-      atualizar();
-    });
-  };
+        <button class="btn">Cadastrar e escolher</button>
+      </form>`,
+    aoAbrir: (tela, busca, escolher) => {
+      const form = tela.querySelector('[data-form-novo]');
+      tela.querySelector('[data-novo]').addEventListener('click', (ev) => {
+        ev.currentTarget.hidden = true;
+        form.hidden = false;
+        // Aproveita o que já foi digitado na busca
+        if (/\d{4}/.test(busca.value)) form.telefone.value = busca.value;
+        else form.nome.value = busca.value.trim();
+        (form.nome.value ? form.telefone : form.nome).focus();
+      });
+      enviar(form, async (f) => {
+        const nome = f.nome.value.trim();
+        if (!nome) throw erroTela('Digite o nome do cliente.');
+        let telefone = '';
+        if (f.telefone.value.trim()) {
+          telefone = formatarTelefone(f.telefone.value);
+          if (!telefone) throw erroTela('Digite o celular com DDD, por exemplo: (35) 99999-9999.');
+        }
+        const id = await dados.salvarCliente({ nome, telefone });
+        const novo = { id, nome, telefone };
+        clientes.push(novo);
+        escolher(novo);
+      });
+    },
+    aoEscolher: (c) => { escolha.cliente = c; desenharCliente(); atualizar(); },
+  });
 
   const clientePedido = pedido.get('cliente') && clientes.find((c) => c.id === pedido.get('cliente'));
-  if (clientePedido) { escolha.cliente = clientePedido; mostrarEscolhido(); } else mostrarBusca();
+  if (clientePedido) escolha.cliente = clientePedido;
+  desenharCliente();
 
-  // ---------- 2. serviço ----------
+  // ---------- 2. serviço (campo que abre a tela de escolha) ----------
   if (!servicos.length) {
     elServico.innerHTML = '<p class="vazio">Nenhum serviço cadastrado. <a href="#/painel/servicos">Cadastre os serviços</a> primeiro.</p>';
     return;
   }
-  elServico.innerHTML = servicos.map((s) => `
-    <button type="button" class="opcao" data-id="${esc(s.id)}">
-      <span><span class="nome">${esc(s.nome)}</span><br><span class="det">${duracaoTexto(s.duracaoMin)}</span></span>
-      <span class="preco">${reais(s.preco)}</span>
-    </button>`).join('');
-  elServico.querySelectorAll('.opcao').forEach((b) => b.addEventListener('click', () => {
-    escolha.servico = servicos.find((s) => s.id === b.dataset.id);
-    marcar(elServico, b);
-    desenharDias();
-    atualizar();
-  }));
+  const linhaServico = (s) => `
+    <span><span class="nome">${esc(s.nome)}</span><br><span class="det">${duracaoTexto(s.duracaoMin)}</span></span>
+    <span class="preco">${reais(s.preco)}</span>`;
+
+  const desenharServico = () => {
+    const s = escolha.servico;
+    elServico.innerHTML = `
+      <button type="button" class="campo-escolha ${s ? 'escolhido' : ''}" id="campo-servico">
+        ${s ? `<span class="ce-servico">${linhaServico(s)}</span>` : `<span class="ce-icone">${icone('tesoura')}</span><span class="ce-vazio">Escolher serviço</span>`}
+        <span class="ce-seta" aria-hidden="true">›</span>
+      </button>`;
+    elServico.querySelector('#campo-servico').addEventListener('click', () => telaEscolha({
+      titulo: 'Escolher serviço',
+      placeholder: 'Buscar serviço',
+      itens: servicos,
+      filtrar: (sv, termo) => semAcento(sv.nome).includes(termo),
+      linha: (sv) => `<button type="button" class="opcao ${sv === escolha.servico ? 'selecionada' : ''}" data-id="${esc(sv.id)}">${linhaServico(sv)}</button>`,
+      vazio: 'Nenhum serviço com esse nome.',
+      aoEscolher: (sv) => {
+        escolha.servico = sv;
+        desenharServico();
+        desenharDias();
+        atualizar();
+      },
+    }));
+  };
+  desenharServico();
 
   // ---------- 3. dia e horário ----------
   function desenharDias() {
@@ -290,6 +292,63 @@ export async function telaMarcar(_usuario, param) {
       </div>`;
     app.querySelector('#outro').addEventListener('click', () => ir('#/painel/marcar'));
   }
+}
+
+// Tela de escolha por cima da tela de marcar (cliente ou serviço): barra de busca e a
+// lista toda. Escolheu, volta com o campo preenchido. O "voltar" do celular fecha.
+function telaEscolha({ titulo, placeholder, itens, filtrar, linha, vazio, topo = '', aoAbrir, aoEscolher }) {
+  const tela = document.createElement('div');
+  tela.className = 'tela-escolha';
+  tela.setAttribute('role', 'dialog');
+  tela.setAttribute('aria-label', titulo);
+  tela.innerHTML = `
+    <div class="te-cabeca">
+      <button type="button" class="te-voltar" aria-label="Voltar">${icone('seta')}</button>
+      <h2>${esc(titulo)}</h2>
+    </div>
+    <div class="te-corpo">
+      <label class="busca">
+        <span class="sr">${esc(placeholder)}</span>
+        ${icone('lupa')}
+        <input type="search" placeholder="${esc(placeholder)}" autocomplete="off">
+      </label>
+      ${topo}
+      <div class="te-lista"></div>
+    </div>`;
+  document.body.append(tela);
+  document.body.classList.add('com-tela-escolha');
+  const busca = tela.querySelector('input[type=search]');
+  const elLista = tela.querySelector('.te-lista');
+
+  // Entrada no histórico: o "voltar" do celular fecha esta tela, sem sair da de marcar
+  history.pushState({ telaEscolha: true }, '');
+  let aberta = true;
+  const fechar = () => {
+    if (!aberta) return;
+    aberta = false;
+    removeEventListener('popstate', fechar);
+    tela.remove();
+    document.body.classList.remove('com-tela-escolha');
+  };
+  addEventListener('popstate', fechar);
+  addEventListener('hashchange', fechar, { once: true });
+  const voltar = () => { if (aberta) history.back(); };
+  const escolher = (item) => { voltar(); fechar(); aoEscolher(item); };
+
+  const listar = () => {
+    const termo = semAcento(busca.value.trim());
+    const digitos = busca.value.replace(/\D/g, '');
+    const achados = termo ? itens.filter((i) => filtrar(i, termo, digitos)) : itens;
+    elLista.innerHTML = achados.length ? achados.map(linha).join('') : `<p class="vazio">${esc(vazio)}</p>`;
+    elLista.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
+      escolher(itens.find((i) => i.id === b.dataset.id));
+    }));
+  };
+  busca.addEventListener('input', listar);
+  tela.querySelector('.te-voltar').addEventListener('click', voltar);
+  listar();
+  aoAbrir?.(tela, busca, escolher);
+  busca.focus();
 }
 
 // Horários livres para o dono num dia: de 06:00 às 22:00, de 30 em 30 minutos.
