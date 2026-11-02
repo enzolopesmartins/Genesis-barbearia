@@ -1303,23 +1303,6 @@ body.modo-painel main { padding-bottom: 104px; }
 
 .agenda-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
 .agenda-topo h1 { margin: 0; }
-.alternar-formato { display: flex; padding: 3px; border-radius: 12px; background: var(--cartao); border: 1px solid var(--borda); }
-.alternar-formato button {
-  font: inherit;
-  font-size: .88rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: none;
-  color: var(--suave);
-  cursor: pointer;
-}
-.alternar-formato button .icone { width: 16px; height: 16px; }
-.alternar-formato button.ativo { background: var(--cartao-2); border-color: var(--destaque); color: var(--destaque); }
 
 .fileira-dias {
   display: flex;
@@ -1383,41 +1366,35 @@ body.modo-painel main { padding-bottom: 104px; }
 .mais-dias[open] summary { margin-bottom: 8px; }
 .cartao-form .btn .icone { width: 18px; height: 18px; vertical-align: -3px; }
 
-.lista-ag { display: grid; gap: 8px; }
-.cartao-ag {
-  display: grid;
-  grid-template-columns: 54px 1fr auto;
-  gap: 12px;
-  align-items: center;
-  padding: 12px 14px;
-  border-radius: var(--raio);
+/* Linha do tempo: risquinho fraco na meia hora, para acertar o toque */
+.lt-hora.meia { border-top: 1px dashed rgba(255, 255, 255, .06); }
+
+/* Menu do toque num horário vazio: "Agendar horário" / "Bloquear horário" */
+.menu-horario {
+  width: min(320px, calc(100vw - 48px));
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 16px;
   background: var(--cartao);
-  border: 1px solid var(--borda);
-  border-left: 4px solid var(--destaque);
+  color: var(--texto);
+  overflow: hidden;
+}
+.menu-horario::backdrop { background: rgba(0, 0, 0, .6); }
+.mh-titulo { margin: 0; padding: 12px; text-align: center; font-weight: 700; background: var(--destaque); color: var(--destaque-texto); }
+.menu-horario a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--borda);
   color: var(--texto);
   text-decoration: none;
+  font-weight: 600;
 }
-.cartao-ag:hover { border-color: var(--borda-forte); border-left-color: var(--destaque); }
-.ca-hora { display: grid; line-height: 1.15; }
-.ca-hora strong { font-family: var(--titulo); font-size: 1.25rem; }
-.ca-hora small { color: var(--suave); font-size: .8rem; }
-.ca-info { display: grid; min-width: 0; }
-.ca-info strong, .ca-info .det { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ca-info .det { color: var(--suave); font-size: .9rem; }
-.ca-obs { display: flex; gap: 5px; align-items: center; color: #ffd27a; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ca-obs .icone { width: 14px; height: 14px; flex: none; }
-.ca-sinais { display: grid; justify-items: end; gap: 4px; color: var(--suave); }
-.ca-sinais .icone { width: 16px; height: 16px; }
-.ca-ok { color: var(--ok); }
-.cartao-ag.st-Concluido { border-left-color: var(--ok-forte); }
-.cartao-ag.st-Faltou { border-left-color: var(--perigo); }
-.cartao-ag.st-Cancelado { border-left-color: var(--borda-forte); opacity: .5; }
-
-.dia-vazio { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 44px 0 20px; }
-.dia-vazio p { margin: 0; font-weight: 600; font-size: 1.05rem; }
-.dv-icone { width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; background: var(--cartao); border: 1px solid var(--borda); color: var(--suave); }
-.dv-icone .icone { width: 40px; height: 40px; }
-.dia-vazio .btn { width: auto; padding: 11px 22px; }
+.menu-horario a:hover { background: var(--cartao-2); }
+.menu-horario a .icone { width: 18px; height: 18px; color: var(--destaque); }
+.menu-horario .link { display: block; width: 100%; min-height: 48px; color: var(--suave); }
 
 /* Campo travado (ex.: e-mail da conta do cliente, que só ele muda) */
 .cartao-form input:disabled { opacity: .6; cursor: not-allowed; background: transparent; }

@@ -15,9 +15,8 @@ import * as dados from './dados.js';
 
 // ---------- agenda ----------
 
-// Guardado entre telas, para voltar ao mesmo dia depois de marcar ou remarcar.
-// formato: 'lista' (padrão, simples) ou 'grade' (linha do tempo do dia)
-export const vistaAgenda = { dia: diaISO(new Date()), formato: 'lista', cancelados: false };
+// Guardado entre telas, para voltar ao mesmo dia depois de marcar ou remarcar
+export const vistaAgenda = { dia: diaISO(new Date()), cancelados: false };
 const vista = vistaAgenda;
 let recorrenciasRenovadas = false;
 // Observações das fichas dos clientes (ex.: "alergia a X"): mostradas com um aviso na agenda
@@ -56,10 +55,6 @@ export function telaAgenda() {
     <div id="avisos-agenda"></div>
     <div class="agenda-topo">
       <h1>Agenda</h1>
-      <div class="alternar-formato" role="group" aria-label="Como mostrar">
-        <button type="button" class="${vista.formato === 'lista' ? 'ativo' : ''}" data-formato="lista" aria-pressed="${vista.formato === 'lista'}">${icone('menu')} Lista</button>
-        <button type="button" class="${vista.formato === 'grade' ? 'ativo' : ''}" data-formato="grade" aria-pressed="${vista.formato === 'grade'}">${icone('relogio')} Grade</button>
-      </div>
     </div>
     ${fileiraDeDias()}
     <div class="agenda-dia">
@@ -84,10 +79,6 @@ export function telaAgenda() {
     vista.dia = b.dataset.dia;
     telaAgenda.recarregar();
   }));
-  app.querySelectorAll('[data-formato]').forEach((b) => b.addEventListener('click', () => {
-    vista.formato = b.dataset.formato;
-    telaAgenda.recarregar();
-  }));
 
   const elAgenda = app.querySelector('#agenda');
   const elResumo = app.querySelector('#resumo');
@@ -95,6 +86,7 @@ export function telaAgenda() {
   let ags = null;
   let dadosDia = null; // expediente, extras e bloqueios do dia
   let conhecidos = null; // IDs já vistos, para avisar de agendamento novo
+  let primeiraVez = true; // só rola até o "agora" ao abrir, não a cada atualização
 
   // Horários bloqueados do dia, no topo, cada um com "Desbloquear"
   const desenharBloqueios = () => {
@@ -120,7 +112,7 @@ export function telaAgenda() {
   };
 
   const desenhar = () => {
-    if (!ags || (vista.formato === 'grade' && !dadosDia)) return;
+    if (!ags || !dadosDia) return;
     const cancelados = ags.filter((a) => a.status === 'Cancelado');
     const ativos = ags.filter((a) => a.status !== 'Cancelado');
     const visiveis = vista.cancelados ? ags : ativos;
@@ -128,22 +120,10 @@ export function telaAgenda() {
       ? `· ${ativos.length} ${ativos.length === 1 ? 'atendimento' : 'atendimentos'} · ${reais(ativos.filter((a) => a.status !== 'Faltou').reduce((s, a) => s + a.preco, 0))}`
       : '';
 
-    const diaTodoBloqueado = (dadosDia?.bloqueios ?? []).some((b) => textoBloqueioNoDia(b, vista.dia) === 'dia inteiro');
-    if (!ativos.length && !vista.cancelados && diaTodoBloqueado) {
-      elAgenda.innerHTML = '';
-    } else if (!ativos.length && !vista.cancelados) {
-      elAgenda.innerHTML = `
-        <div class="dia-vazio">
-          <span class="dv-icone">${icone('calendario')}</span>
-          <p>Nenhum agendamento neste dia</p>
-          <a class="btn contorno" href="#/painel/marcar/dia=${vista.dia}">${icone('mais')} Criar agendamento</a>
-        </div>`;
-    } else if (vista.formato === 'grade') {
-      elAgenda.innerHTML = linhaDoTempo(vista.dia, visiveis, dadosDia);
-      ligarLinhaDoTempo(elAgenda, vista.dia);
-    } else {
-      elAgenda.innerHTML = `<div class="lista-ag">${visiveis.map(cartaoLista).join('')}</div>`;
-    }
+    // Linha do tempo do dia (como no app antigo): o barbeiro rola pelas horas
+    elAgenda.innerHTML = linhaDoTempo(vista.dia, visiveis, dadosDia);
+    ligarLinhaDoTempo(elAgenda, vista.dia, primeiraVez);
+    primeiraVez = false;
     if (cancelados.length) {
       elAgenda.insertAdjacentHTML('beforeend', `
         <button type="button" class="link pequeno" id="ver-cancelados">${vista.cancelados ? 'Esconder cancelados' : `Ver ${cancelados.length} ${cancelados.length === 1 ? 'cancelado' : 'cancelados'}`}</button>`);
@@ -178,25 +158,6 @@ export function telaAgenda() {
   aoSairDaTela(parar);
 }
 telaAgenda.recarregar = () => ir('#/painel');
-
-// Um atendimento na lista do dia: horário, cliente, serviço e situação
-function cartaoLista(a) {
-  const obs = observacoes.get(a.clienteUid);
-  return `
-    <a class="cartao-ag st-${esc(a.status)}" href="#/painel/atendimento/${esc(a.id)}">
-      <span class="ca-hora"><strong>${horaTexto(a.inicio)}</strong><small>${horaTexto(a.fim)}</small></span>
-      <span class="ca-info">
-        <strong>${esc(a.clienteNome)}</strong>
-        <span class="det">${esc(a.servicoNome)} · ${reais(a.preco)}</span>
-        ${obs ? `<span class="ca-obs">${icone('alerta')} ${esc(obs)}</span>` : ''}
-      </span>
-      <span class="ca-sinais">
-        ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}
-        ${a.status === 'Agendado' && a.confirmado ? `<span class="ca-ok" title="Confirmado">${icone('check')}</span>` : ''}
-        ${a.recorrenciaId ? `<span title="Cliente fixo">${icone('repetir')}</span>` : ''}
-      </span>
-    </a>`;
-}
 
 // Mantém reservadas as próximas semanas dos clientes fixos (uma vez por visita)
 async function renovarClientesFixos() {
@@ -280,11 +241,13 @@ function linhaDoTempo(dia, ags, dadosDia) {
   const ehHoje = dia === diaISO(new Date());
   const horas = [];
   for (let m = de; m <= ate; m += 60) horas.push(m);
+  const meias = horas.slice(0, -1).map((m) => m + 30);
 
   return `
-    <p class="nota dica-agenda">Toque num horário vazio para marcar um cliente.</p>
+    <p class="nota dica-agenda">Toque num horário vazio para agendar ou bloquear.</p>
     <div class="linha-tempo" style="height:${(ate - de) * PX_MIN}px" data-de="${de}">
       ${horas.map((m) => `<div class="lt-hora" style="top:${y(m)}px"><span>${minParaHhmm(m)}</span></div>`).join('')}
+      ${meias.map((m) => `<div class="lt-hora meia" style="top:${y(m)}px"></div>`).join('')}
       ${fechadas.filter(([a, b]) => b > a).map(([a, b]) => `<div class="lt-fechado" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>Fechado</span></div>`).join('')}
       ${folgas.map((f) => `<div class="lt-fechado folga" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
       ${ags.map((a) => {
@@ -305,22 +268,43 @@ function linhaDoTempo(dia, ags, dadosDia) {
     </div>`;
 }
 
-function ligarLinhaDoTempo(el, dia) {
+function ligarLinhaDoTempo(el, dia, rolar) {
   const linha = el.querySelector('.linha-tempo');
   if (!linha) return;
-  // Toque num espaço vazio: abre "Marcar horário" já com o dia e a hora
+  // Toque num espaço vazio: pergunta se é para agendar ou bloquear aquele horário
   linha.addEventListener('click', (ev) => {
     if (ev.target.closest('.lt-bloco, .folga')) return;
     const r = linha.getBoundingClientRect();
     const minuto = Number(linha.dataset.de) + (ev.clientY - r.top) / PX_MIN;
-    const hora = minParaHhmm(Math.floor(minuto / 30) * 30);
-    ir(`#/painel/marcar/dia=${dia}&hora=${hora}`);
+    menuDoHorario(dia, minParaHhmm(Math.floor(minuto / 30) * 30));
   });
   // Hoje: se a linha do "agora" estiver fora da tela, rola até ela
   const agora = linha.querySelector('.lt-agora');
-  if (agora && agora.getBoundingClientRect().top > innerHeight - 80) {
+  if (rolar && agora && agora.getBoundingClientRect().top > innerHeight - 120) {
     requestAnimationFrame(() => agora.scrollIntoView({ block: 'center' }));
   }
+}
+
+// Menu do toque num horário vazio: "Agendar horário" ou "Bloquear horário"
+function menuDoHorario(dia, hora) {
+  document.querySelector('.menu-horario')?.remove();
+  const quando = `${dataTexto(dataLocal(dia, '12:00'), { day: '2-digit', month: '2-digit', year: 'numeric' })} ${hora}`;
+  const menu = document.createElement('dialog');
+  menu.className = 'menu-horario';
+  menu.innerHTML = `
+    <p class="mh-titulo">${esc(quando)}</p>
+    <a href="#/painel/marcar/dia=${dia}&hora=${hora}">${icone('mais')} Agendar horário</a>
+    <a href="#/painel/bloquear/dia=${dia}&hora=${hora}">${icone('cadeado')} Bloquear horário</a>
+    <button type="button" class="link">Cancelar</button>`;
+  document.body.append(menu);
+  const fechar = () => { if (menu.open) menu.close(); };
+  menu.addEventListener('close', () => menu.remove());
+  menu.querySelector('button').addEventListener('click', fechar);
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', fechar));
+  // Tocar fora do menu também fecha
+  menu.addEventListener('click', (ev) => { if (ev.target === menu) fechar(); });
+  addEventListener('hashchange', fechar, { once: true }); // botão "voltar" do celular
+  menu.showModal();
 }
 
 // ---------- detalhe do atendimento ----------
@@ -763,8 +747,11 @@ async function extras() {
 
 export function telaBloquear(_usuario, param) {
   const hoje = diaISO(new Date());
-  const pedido = new URLSearchParams(param ?? '').get('dia');
-  const dia = pedido && pedido >= hoje ? pedido : hoje;
+  const pedido = new URLSearchParams(param ?? '');
+  const dia = pedido.get('dia') >= hoje ? pedido.get('dia') : hoje;
+  // Vindo do toque num horário da agenda: já abre em "Só um horário", com meia hora
+  const hora = /^\d\d:\d\d$/.test(pedido.get('hora') ?? '') ? pedido.get('hora') : null;
+  const ateHora = hora ? minParaHhmm(Math.min(hhmmParaMin(hora) + 30, 23 * 60 + 30)) : '';
 
   app.innerHTML = `
     ${abas('#/painel')}
@@ -774,12 +761,12 @@ export function telaBloquear(_usuario, param) {
       <form id="form-bloqueio" class="cartao-form">
         <label>Dia <input name="de" type="date" required min="${hoje}" value="${dia}"></label>
         <div class="chips" role="radiogroup" aria-label="O que bloquear">
-          <button type="button" class="chip selecionada" data-tipo="inteiro" role="radio" aria-checked="true">Dia inteiro</button>
-          <button type="button" class="chip" data-tipo="periodo" role="radio" aria-checked="false">Só um horário</button>
+          <button type="button" class="chip ${hora ? '' : 'selecionada'}" data-tipo="inteiro" role="radio" aria-checked="${!hora}">Dia inteiro</button>
+          <button type="button" class="chip ${hora ? 'selecionada' : ''}" data-tipo="periodo" role="radio" aria-checked="${Boolean(hora)}">Só um horário</button>
         </div>
-        <div class="campos-linha" data-horas hidden>
-          <label>Das <input name="hDe" type="time" step="1800"></label>
-          <label>Até <input name="hAte" type="time" step="1800"></label>
+        <div class="campos-linha" data-horas ${hora ? '' : 'hidden'}>
+          <label>Das <input name="hDe" type="time" step="1800" value="${hora ?? ''}"></label>
+          <label>Até <input name="hAte" type="time" step="1800" value="${ateHora}"></label>
         </div>
         <details class="mais-dias">
           <summary>Bloquear vários dias seguidos (férias)</summary>
@@ -796,7 +783,7 @@ export function telaBloquear(_usuario, param) {
     </div>`;
 
   const form = app.querySelector('#form-bloqueio');
-  let inteiro = true;
+  let inteiro = !hora;
   form.querySelectorAll('[data-tipo]').forEach((b) => b.addEventListener('click', () => {
     inteiro = b.dataset.tipo === 'inteiro';
     form.querySelectorAll('[data-tipo]').forEach((x) => {
