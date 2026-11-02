@@ -60,7 +60,7 @@ export function telaAgenda() {
     <div class="agenda-dia">
       <div class="agenda-titulo-dia">
         <p><strong>${esc(titulo)}</strong> <span id="resumo"></span></p>
-        <a class="btn-mini" href="#/painel/bloquear/dia=${vista.dia}">${icone('cadeado')} Bloquear</a>
+        ${vista.dia >= hoje ? `<button type="button" class="btn-mini" id="bloquear-dia" hidden>${icone('cadeado')} Bloquear dia</button>` : ''}
       </div>
       <div id="bloqueios-dia"></div>
       <div id="agenda"><p class="carregando">Carregando…</p></div>
@@ -89,9 +89,14 @@ export function telaAgenda() {
   let conhecidos = null; // IDs já vistos, para avisar de agendamento novo
   let primeiraVez = true; // só rola até o "agora" ao abrir, não a cada atualização
 
-  // Horários bloqueados do dia, no topo, cada um com "Desbloquear"
+  app.querySelector('#bloquear-dia')?.addEventListener('click', () => menuBloquearDia(vista.dia));
+
+  // Horários bloqueados do dia, no topo, cada um com "Desbloquear".
+  // "Bloquear dia" só aparece se o dia ainda não está todo bloqueado.
   const desenharBloqueios = () => {
     const bls = dadosDia?.bloqueios ?? [];
+    const botao = app.querySelector('#bloquear-dia');
+    if (botao) botao.hidden = diaBloqueado({ dia: vista.dia, ...dadosDia });
     elBloqueios.innerHTML = bls.map((b) => `
       <div class="cartao-bloqueio">
         <span>${icone('cadeado')}</span>
@@ -221,12 +226,10 @@ function linhaDoTempo(dia, ags, dadosDia) {
     id: b.id, de: Math.max(0, minutosDoDia(dia, b.inicio)), ate: Math.min(1440, minutosDoDia(dia, b.fim)), motivo: b.motivo,
   })).filter((f) => f.ate > f.de);
 
-  // Mostra do começo do expediente (ou do 1º atendimento) até o fim, com uma hora de folga
+  // Mostra sempre das 06:00 às 22:00 (se tiver atendimento fora disso, estica até ele)
   const pontos = [...abertas.flat(), ...ags.flatMap((a) => [minutosDoDia(dia, a.inicio), minutosDoDia(dia, a.fim)])];
-  let de = pontos.length ? Math.min(...pontos) : 8 * 60;
-  let ate = pontos.length ? Math.max(...pontos) : 19 * 60;
-  de = Math.max(0, Math.floor(de / 60) * 60 - 60);
-  ate = Math.min(1440, Math.ceil(ate / 60) * 60 + 60);
+  const de = Math.max(0, Math.floor(Math.min(6 * 60, ...pontos) / 60) * 60);
+  const ate = Math.min(1440, Math.ceil(Math.max(22 * 60, ...pontos) / 60) * 60);
   const y = (m) => (m - de) * PX_MIN;
   // Bloqueio do dia inteiro (00h às 24h): desenha só a parte que aparece na grade
   for (const f of folgas) {
@@ -304,7 +307,7 @@ function ligarLinhaDoTempo(el, dia, rolar) {
 // Janelinha no meio da tela, com a data e a hora em cima (como no app antigo)
 function abrirMenu(dia, hora, corpo) {
   document.querySelector('.menu-horario')?.remove();
-  const quando = `${dataTexto(dataLocal(dia, '12:00'), { day: '2-digit', month: '2-digit', year: 'numeric' })} ${hora}`;
+  const quando = `${dataTexto(dataLocal(dia, '12:00'), { day: '2-digit', month: '2-digit', year: 'numeric' })} ${hora}`.trim();
   const menu = document.createElement('dialog');
   menu.className = 'menu-horario';
   menu.innerHTML = `
@@ -321,6 +324,32 @@ function abrirMenu(dia, hora, corpo) {
   addEventListener('hashchange', fechar, { once: true }); // botão "voltar" do celular
   menu.showModal();
   return { menu, fechar };
+}
+
+// Botão "Bloquear dia" da agenda: bloqueia o dia inteiro, com motivo opcional
+function menuBloquearDia(dia) {
+  const { menu, fechar } = abrirMenu(dia, '', `
+    <form class="mh-form">
+      <p class="mh-aviso">${icone('cadeado')} Bloquear o dia inteiro? Os clientes não conseguem marcar nesse dia.</p>
+      <label class="mh-motivo">Motivo (opcional, os clientes não veem) <input name="motivo" maxlength="60" placeholder="Ex.: folga, consulta médica"></label>
+      <button class="mh-acao">${icone('cadeado')} Bloquear o dia inteiro</button>
+    </form>`);
+  const form = menu.querySelector('form');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    form.querySelector('button').disabled = true;
+    try {
+      await dados.criarBloqueio({
+        inicio: dataLocal(dia, '00:00'), fim: dataLocal(somarDias(dia, 1), '00:00'), motivo: form.motivo.value.trim(),
+      });
+      avisar('Dia bloqueado. Os clientes não conseguem marcar nesse dia.');
+    } catch (e) {
+      console.error(e);
+      avisar('Não foi possível bloquear. Tente de novo.');
+    }
+    fechar();
+    telaAgenda.recarregar();
+  });
 }
 
 // Toque num horário vazio: "Agendar horário" ou "Bloquear horário"
