@@ -218,7 +218,7 @@ function faixasAbertas(dia, { barbeiro, extras = [] }) {
 function linhaDoTempo(dia, ags, dadosDia) {
   const abertas = faixasAbertas(dia, dadosDia);
   const folgas = (dadosDia.bloqueios ?? []).map((b) => ({
-    de: Math.max(0, minutosDoDia(dia, b.inicio)), ate: Math.min(1440, minutosDoDia(dia, b.fim)), motivo: b.motivo,
+    id: b.id, de: Math.max(0, minutosDoDia(dia, b.inicio)), ate: Math.min(1440, minutosDoDia(dia, b.fim)), motivo: b.motivo,
   })).filter((f) => f.ate > f.de);
 
   // Mostra do começo do expediente (ou do 1º atendimento) até o fim, com uma hora de folga
@@ -260,8 +260,8 @@ function linhaDoTempo(dia, ags, dadosDia) {
     <div class="linha-tempo" style="height:${(ate - de) * PX_MIN}px" data-de="${de}">
       ${horas.map((m) => `<div class="lt-hora" style="top:${y(m)}px"><span>${minParaHhmm(m)}</span></div>`).join('')}
       ${meias.map((m) => `<div class="lt-hora meia" style="top:${y(m)}px"></div>`).join('')}
-      ${fechadas.filter(([a, b]) => b > a).map(([a, b, nome]) => `<div class="lt-fechado ${nome === 'Fechado' ? '' : 'pausa'} ${nome === 'Almoço' ? 'almoco' : ''}" data-de="${a}" data-ate="${b}" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>${nome}</span></div>`).join('')}
-      ${folgas.filter((f) => f.ate > f.de).map((f) => `<div class="lt-fechado folga" data-de="${f.de}" data-ate="${f.ate}" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
+      ${fechadas.filter(([a, b]) => b > a).map(([a, b, nome]) => `<div class="lt-fechado ${nome === 'Almoço' ? 'almoco' : ''}" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>${nome}</span></div>`).join('')}
+      ${folgas.filter((f) => f.ate > f.de).map((f) => `<div class="lt-fechado folga" data-de="${f.de}" data-ate="${f.ate}" data-id="${esc(f.id)}" data-motivo="${esc(f.motivo ?? '')}" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
       ${ags.map((a) => {
         const m1 = minutosDoDia(dia, a.inicio);
         const m2 = minutosDoDia(dia, a.fim);
@@ -284,13 +284,15 @@ function ligarLinhaDoTempo(el, dia, rolar) {
   const linha = el.querySelector('.linha-tempo');
   if (!linha) return;
   // Toque num espaço vazio: pergunta se é para agendar ou bloquear aquele horário.
-  // No almoço e nos horários bloqueados, o toque não faz nada.
+  // Num horário bloqueado, só avisa (e oferece desbloquear).
   linha.addEventListener('click', (ev) => {
     if (ev.target.closest('.lt-bloco')) return;
     const r = linha.getBoundingClientRect();
     const minuto = Number(linha.dataset.de) + (ev.clientY - r.top) / PX_MIN;
-    const fechado = [...linha.querySelectorAll('.folga, .pausa')].some((f) => minuto >= Number(f.dataset.de) && minuto < Number(f.dataset.ate));
-    if (!fechado) menuDoHorario(dia, minParaHhmm(Math.floor(minuto / 30) * 30));
+    const hora = minParaHhmm(Math.floor(minuto / 30) * 30);
+    const folga = [...linha.querySelectorAll('.folga')].find((f) => minuto >= Number(f.dataset.de) && minuto < Number(f.dataset.ate));
+    if (folga) avisoBloqueado(dia, hora, folga.dataset);
+    else menuDoHorario(dia, hora);
   });
   // Hoje: se a linha do "agora" estiver fora da tela, rola até ela
   const agora = linha.querySelector('.lt-agora');
@@ -326,6 +328,26 @@ function menuDoHorario(dia, hora) {
   abrirMenu(dia, hora, `
     <a href="#/painel/marcar/dia=${dia}&hora=${hora}">${icone('mais')} Agendar horário</a>
     <a href="#/painel/bloquear/dia=${dia}&hora=${hora}">${icone('cadeado')} Bloquear horário</a>`);
+}
+
+// Toque num horário bloqueado: não deixa agendar, só avisa (e oferece desbloquear)
+function avisoBloqueado(dia, hora, { id, motivo }) {
+  const { menu, fechar } = abrirMenu(dia, hora, `
+    <p class="mh-aviso">${icone('cadeado')} Este horário está bloqueado${motivo ? ` (${esc(motivo)})` : ''}. Ninguém consegue agendar nele.</p>
+    <button type="button" class="mh-acao" data-desbloquear>${icone('cadeado')} Desbloquear</button>`);
+  menu.querySelector('[data-desbloquear]').addEventListener('click', async (ev) => {
+    if (!confirm('Desbloquear? Esses horários voltam a aparecer para os clientes.')) return;
+    ev.currentTarget.disabled = true;
+    try {
+      await dados.removerBloqueio(id);
+      avisar('Desbloqueado. Os horários voltaram a aparecer para os clientes.');
+    } catch (e) {
+      console.error(e);
+      avisar('Não foi possível desbloquear. Tente de novo.');
+    }
+    fechar();
+    telaAgenda.recarregar();
+  });
 }
 
 // ---------- detalhe do atendimento ----------
