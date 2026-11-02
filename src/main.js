@@ -155,9 +155,11 @@ dados.observarUsuario((u) => {
   usuario = u;
   usuarioCarregado = true;
   if (mudouPessoa && u) {
-    // Quem clicou em "Agendar" antes de entrar volta direto para o agendamento
+    // Quem clicou em "Agendar" antes de entrar volta direto para o agendamento.
+    // O dono sempre começa pela agenda.
     const destino = u.dono ? null : pegarDestino();
     if (destino) location.replace(destino);
+    else if (u.dono) location.replace('#/painel');
     else if (['', '#/', '#/entrar', '#/criar-conta', '#/recuperar'].includes(location.hash)) {
       location.replace(u.dono ? '#/painel' : '#/');
     }

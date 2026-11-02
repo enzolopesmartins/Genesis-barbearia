@@ -1514,12 +1514,10 @@ body.modo-cliente { padding-bottom: calc(83px + env(safe-area-inset-bottom)); }
 .fd-mes, .fd-sem { font-size: .64rem; }
 .fd-sem { padding-top: 3px; }
 
-/* Janelinha "Bloquear dia": motivo opcional e o botão */
-.mh-form { margin: 0; }
-.mh-motivo { display: grid; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--borda); font-size: .88rem; color: var(--suave); }
-.mh-motivo input { font-size: 1rem; }
+/* Painel do dono: barra de baixo com 3 itens (Clientes · Agenda · Mais) e só o símbolo no topo */
+.abas { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 760px) { .abas { max-width: 460px; } }
+body.modo-painel .marca span { display: none; }
 
-/* Agenda mostrando só os cancelados: faixa no topo com "Esconder cancelados" */
-.aviso-cancelados { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border-radius: var(--raio); border: 1px solid var(--borda-forte); background: var(--cartao); font-size: .9rem; color: var(--suave); }
-.aviso-cancelados .btn-mini { flex: none; }
-#agenda > #ver-cancelados { margin: 0 0 8px; }
+/* Mês e ano do dia escolhido, no topo da agenda */
+.agenda-mes { margin: 0 0 10px; text-align: center; font-size: 1.35rem; }

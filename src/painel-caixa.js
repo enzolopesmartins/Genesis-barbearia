@@ -517,6 +517,7 @@ export async function telaMais() {
     <div class="estreito">
       <h1>Mais</h1>
       <ul class="menu-mais">
+        <li><a href="#/painel/caixa">${icone('dinheiro')}<span><strong>Caixa</strong><span class="det">Abrir e fechar o caixa do dia, entradas e saídas</span></span></a></li>
         <li><a href="#/painel/resumo">${icone('grafico')}<span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
         <li><a href="#/painel/produtos">${icone('caixa')}<span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
         <li><a href="#/painel/servicos">${icone('tesoura')}<span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
