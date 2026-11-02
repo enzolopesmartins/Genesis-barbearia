@@ -121,7 +121,9 @@ export function telaAgenda() {
     if (!ags || !dadosDia) return;
     const cancelados = ags.filter((a) => a.status === 'Cancelado');
     const ativos = ags.filter((a) => a.status !== 'Cancelado');
-    const visiveis = vista.cancelados ? ags : ativos;
+    if (!cancelados.length) vista.cancelados = false;
+    // "Ver cancelados" mostra só os cancelados (sem os marcados por cima); "Esconder" volta ao normal
+    const visiveis = vista.cancelados ? cancelados : ativos;
     elResumo.textContent = ativos.length
       ? `· ${ativos.length} ${ativos.length === 1 ? 'atendimento' : 'atendimentos'} · ${reais(ativos.filter((a) => a.status !== 'Faltou').reduce((s, a) => s + a.preco, 0))}`
       : '';
@@ -131,8 +133,11 @@ export function telaAgenda() {
     ligarLinhaDoTempo(elAgenda, vista.dia, primeiraVez);
     primeiraVez = false;
     if (cancelados.length) {
-      elAgenda.insertAdjacentHTML('beforeend', `
-        <button type="button" class="link pequeno" id="ver-cancelados">${vista.cancelados ? 'Esconder cancelados' : `Ver ${cancelados.length} ${cancelados.length === 1 ? 'cancelado' : 'cancelados'}`}</button>`);
+      const qtd = `${cancelados.length} ${cancelados.length === 1 ? 'cancelado' : 'cancelados'}`;
+      elAgenda.insertAdjacentHTML('afterbegin', vista.cancelados
+        ? `<div class="aviso-cancelados"><span>Mostrando só os cancelados (${qtd})</span>
+            <button type="button" class="btn-mini" id="ver-cancelados">Esconder cancelados</button></div>`
+        : `<button type="button" class="link pequeno" id="ver-cancelados">Ver ${qtd}</button>`);
       elAgenda.querySelector('#ver-cancelados').addEventListener('click', () => { vista.cancelados = !vista.cancelados; desenhar(); });
     }
   };
