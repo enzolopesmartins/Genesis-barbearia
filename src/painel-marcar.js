@@ -1,10 +1,11 @@
 // O dono marca horário para quem ligou ou mandou WhatsApp. Pode ser cliente da lista
 // ou cadastrado na hora. Sem limite de antecedência e também fora do expediente.
 import { BLOCO_MIN } from './config.js';
-import { dataLocal, diaISO, diaDaSemana, somarDias, horaTexto, dataTexto } from './agenda.js';
+import { dataLocal, diaISO, diaDaSemana, somarDias, horaTexto, dataTexto, diaBloqueado } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, telefoneTexto, formatarTelefone, enviar, erroTela, marcar, icone, ir,
 } from './ui.js';
+import { avisoDiaBloqueado, marcarDiasBloqueados } from './seletor.js';
 import { abas, maiuscula, iniciais, semAcento, quandoTexto, zapMarcado } from './painel-comum.js';
 import { vistaAgenda } from './painel.js';
 import * as dados from './dados.js';
@@ -160,6 +161,7 @@ export async function telaMarcar(_usuario, param) {
       <h2>4. Horário</h2>
       <div id="horas"><p class="carregando">Buscando horários livres…</p></div>`;
     elData.querySelector('.dia.selecionada')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    marcarDiasBloqueados(elData.querySelector('.dias'));
     elData.querySelectorAll('.dia').forEach((b) => b.addEventListener('click', () => {
       escolha.dia = b.dataset.dia;
       escolha.inicio = null;
@@ -176,14 +178,21 @@ export async function telaMarcar(_usuario, param) {
     const servico = escolha.servico;
     el.innerHTML = '<p class="carregando">Buscando horários livres…</p>';
     let horarios;
+    let bloqueado = false;
     try {
-      horarios = horariosDoDono(dia, servico.duracaoMin, await dados.dadosDoDia(dia));
+      const d = await dados.dadosDoDia(dia);
+      bloqueado = diaBloqueado({ ...d, dia });
+      horarios = horariosDoDono(dia, servico.duracaoMin, d);
     } catch (e) {
       console.error(e);
       el.innerHTML = '<p class="erro">Não foi possível carregar os horários. Tente de novo.</p>';
       return;
     }
     if (dia !== escolha.dia || servico !== escolha.servico) return; // trocou no meio do caminho
+    if (bloqueado) {
+      el.innerHTML = avisoDiaBloqueado(true);
+      return;
+    }
 
     const dentro = horarios.filter((h) => h.dentro);
     const fora = horarios.filter((h) => !h.dentro);

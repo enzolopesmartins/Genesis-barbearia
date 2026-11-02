@@ -1,12 +1,12 @@
 // Painel do dono (seções 8.2 e 11 do guia): agenda em linha do tempo, detalhe do
 // atendimento, bloquear horário, serviços, horário de trabalho e horários extras.
 // Só quem está em "donos" chega aqui; a proteção de verdade são as regras do Firestore.
-import { diaISO, somarDias, dataLocal, diaDaSemana, horaTexto, dataTexto } from './agenda.js';
+import { diaISO, somarDias, dataLocal, diaDaSemana, horaTexto, dataTexto, diaBloqueado } from './agenda.js';
 import {
   app, esc, reais, duracaoTexto, statusTexto, numeroWhats, telefoneTexto, enviar, erroTela,
   avisar, pegarAviso, toast, ir, aoSairDaTela, icone,
 } from './ui.js';
-import { seletorHorario } from './seletor.js';
+import { seletorHorario, marcarDiasBloqueados } from './seletor.js';
 import {
   abas, maiuscula, quandoTexto, zapLembrete, zapCancelado, zapMarcado,
 } from './painel-comum.js';
@@ -73,6 +73,7 @@ export function telaAgenda() {
 
   // Deixa o dia escolhido no meio da fileira (só rola a fileira, não a página)
   const fileira = app.querySelector('.fileira-dias');
+  marcarDiasBloqueados(fileira);
   const sel = fileira.querySelector('.selecionada');
   if (sel) fileira.scrollLeft = sel.offsetLeft - fileira.clientWidth / 2 + sel.clientWidth / 2;
   fileira.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
@@ -217,7 +218,7 @@ function faixasAbertas(dia, { barbeiro, extras = [] }) {
 function linhaDoTempo(dia, ags, dadosDia) {
   const abertas = faixasAbertas(dia, dadosDia);
   const folgas = (dadosDia.bloqueios ?? []).map((b) => ({
-    de: Math.max(0, minutosDoDia(dia, b.inicio)), ate: Math.min(1440, minutosDoDia(dia, b.fim)), motivo: b.motivo,
+    id: b.id, de: Math.max(0, minutosDoDia(dia, b.inicio)), ate: Math.min(1440, minutosDoDia(dia, b.fim)), motivo: b.motivo,
   })).filter((f) => f.ate > f.de);
 
   // Mostra do começo do expediente (ou do 1º atendimento) até o fim, com uma hora de folga
@@ -227,15 +228,26 @@ function linhaDoTempo(dia, ags, dadosDia) {
   de = Math.max(0, Math.floor(de / 60) * 60 - 60);
   ate = Math.min(1440, Math.ceil(ate / 60) * 60 + 60);
   const y = (m) => (m - de) * PX_MIN;
+  // Bloqueio do dia inteiro (00h às 24h): desenha só a parte que aparece na grade
+  for (const f of folgas) {
+    f.de = Math.max(f.de, de);
+    f.ate = Math.min(f.ate, ate);
+  }
 
-  // Partes fechadas = tudo que não está aberto
+  // Partes fechadas = tudo que não está aberto. A pausa entre dois turnos (ex.: 12h às 14h) é o almoço.
   const fechadas = [];
   let cursor = de;
+  let jaAbriu = false;
   for (const [a, b] of abertas) {
-    if (a > cursor) fechadas.push([cursor, Math.min(a, ate)]);
+    if (a > cursor) {
+      const almoco = jaAbriu && cursor >= 10 * 60 && cursor < 16 * 60;
+      fechadas.push([cursor, Math.min(a, ate), jaAbriu ? (almoco ? 'Almoço' : 'Intervalo') : 'Fechado']);
+    }
     cursor = Math.max(cursor, b);
+    jaAbriu = true;
   }
-  if (cursor < ate) fechadas.push([cursor, ate]);
+  if (cursor < ate) fechadas.push([cursor, ate, 'Fechado']);
+  const diaTodo = diaBloqueado({ dia, ...dadosDia });
 
   const agoraMin = minutosDoDia(dia, new Date());
   const ehHoje = dia === diaISO(new Date());
@@ -244,12 +256,12 @@ function linhaDoTempo(dia, ags, dadosDia) {
   const meias = horas.slice(0, -1).map((m) => m + 30);
 
   return `
-    <p class="nota dica-agenda">Toque num horário vazio para agendar ou bloquear.</p>
+    <p class="nota dica-agenda">${diaTodo ? 'Dia bloqueado: ninguém consegue agendar. Para abrir, toque em "Desbloquear", em cima.' : 'Toque num horário vazio para agendar ou bloquear.'}</p>
     <div class="linha-tempo" style="height:${(ate - de) * PX_MIN}px" data-de="${de}">
       ${horas.map((m) => `<div class="lt-hora" style="top:${y(m)}px"><span>${minParaHhmm(m)}</span></div>`).join('')}
       ${meias.map((m) => `<div class="lt-hora meia" style="top:${y(m)}px"></div>`).join('')}
-      ${fechadas.filter(([a, b]) => b > a).map(([a, b]) => `<div class="lt-fechado" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>Fechado</span></div>`).join('')}
-      ${folgas.map((f) => `<div class="lt-fechado folga" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
+      ${fechadas.filter(([a, b]) => b > a).map(([a, b, nome]) => `<div class="lt-fechado ${nome === 'Almoço' ? 'almoco' : ''}" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>${nome}</span></div>`).join('')}
+      ${folgas.filter((f) => f.ate > f.de).map((f) => `<div class="lt-fechado folga" data-de="${f.de}" data-ate="${f.ate}" data-id="${esc(f.id)}" data-motivo="${esc(f.motivo ?? '')}" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
       ${ags.map((a) => {
         const m1 = minutosDoDia(dia, a.inicio);
         const m2 = minutosDoDia(dia, a.fim);
@@ -271,12 +283,16 @@ function linhaDoTempo(dia, ags, dadosDia) {
 function ligarLinhaDoTempo(el, dia, rolar) {
   const linha = el.querySelector('.linha-tempo');
   if (!linha) return;
-  // Toque num espaço vazio: pergunta se é para agendar ou bloquear aquele horário
+  // Toque num espaço vazio: pergunta se é para agendar ou bloquear aquele horário.
+  // Num horário bloqueado, só avisa (e oferece desbloquear).
   linha.addEventListener('click', (ev) => {
-    if (ev.target.closest('.lt-bloco, .folga')) return;
+    if (ev.target.closest('.lt-bloco')) return;
     const r = linha.getBoundingClientRect();
     const minuto = Number(linha.dataset.de) + (ev.clientY - r.top) / PX_MIN;
-    menuDoHorario(dia, minParaHhmm(Math.floor(minuto / 30) * 30));
+    const hora = minParaHhmm(Math.floor(minuto / 30) * 30);
+    const folga = [...linha.querySelectorAll('.folga')].find((f) => minuto >= Number(f.dataset.de) && minuto < Number(f.dataset.ate));
+    if (folga) avisoBloqueado(dia, hora, folga.dataset);
+    else menuDoHorario(dia, hora);
   });
   // Hoje: se a linha do "agora" estiver fora da tela, rola até ela
   const agora = linha.querySelector('.lt-agora');
@@ -285,26 +301,53 @@ function ligarLinhaDoTempo(el, dia, rolar) {
   }
 }
 
-// Menu do toque num horário vazio: "Agendar horário" ou "Bloquear horário"
-function menuDoHorario(dia, hora) {
+// Janelinha no meio da tela, com a data e a hora em cima (como no app antigo)
+function abrirMenu(dia, hora, corpo) {
   document.querySelector('.menu-horario')?.remove();
   const quando = `${dataTexto(dataLocal(dia, '12:00'), { day: '2-digit', month: '2-digit', year: 'numeric' })} ${hora}`;
   const menu = document.createElement('dialog');
   menu.className = 'menu-horario';
   menu.innerHTML = `
     <p class="mh-titulo">${esc(quando)}</p>
-    <a href="#/painel/marcar/dia=${dia}&hora=${hora}">${icone('mais')} Agendar horário</a>
-    <a href="#/painel/bloquear/dia=${dia}&hora=${hora}">${icone('cadeado')} Bloquear horário</a>
-    <button type="button" class="link">Cancelar</button>`;
+    ${corpo}
+    <button type="button" class="link" data-fechar>Fechar</button>`;
   document.body.append(menu);
   const fechar = () => { if (menu.open) menu.close(); };
   menu.addEventListener('close', () => menu.remove());
-  menu.querySelector('button').addEventListener('click', fechar);
+  menu.querySelector('[data-fechar]').addEventListener('click', fechar);
   menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', fechar));
   // Tocar fora do menu também fecha
   menu.addEventListener('click', (ev) => { if (ev.target === menu) fechar(); });
   addEventListener('hashchange', fechar, { once: true }); // botão "voltar" do celular
   menu.showModal();
+  return { menu, fechar };
+}
+
+// Toque num horário vazio: "Agendar horário" ou "Bloquear horário"
+function menuDoHorario(dia, hora) {
+  abrirMenu(dia, hora, `
+    <a href="#/painel/marcar/dia=${dia}&hora=${hora}">${icone('mais')} Agendar horário</a>
+    <a href="#/painel/bloquear/dia=${dia}&hora=${hora}">${icone('cadeado')} Bloquear horário</a>`);
+}
+
+// Toque num horário bloqueado: não deixa agendar, só avisa (e oferece desbloquear)
+function avisoBloqueado(dia, hora, { id, motivo }) {
+  const { menu, fechar } = abrirMenu(dia, hora, `
+    <p class="mh-aviso">${icone('cadeado')} Este horário está bloqueado${motivo ? ` (${esc(motivo)})` : ''}. Ninguém consegue agendar nele.</p>
+    <button type="button" class="mh-acao" data-desbloquear>${icone('cadeado')} Desbloquear</button>`);
+  menu.querySelector('[data-desbloquear]').addEventListener('click', async (ev) => {
+    if (!confirm('Desbloquear? Esses horários voltam a aparecer para os clientes.')) return;
+    ev.currentTarget.disabled = true;
+    try {
+      await dados.removerBloqueio(id);
+      avisar('Desbloqueado. Os horários voltaram a aparecer para os clientes.');
+    } catch (e) {
+      console.error(e);
+      avisar('Não foi possível desbloquear. Tente de novo.');
+    }
+    fechar();
+    telaAgenda.recarregar();
+  });
 }
 
 // ---------- detalhe do atendimento ----------

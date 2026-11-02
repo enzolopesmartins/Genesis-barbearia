@@ -100,6 +100,22 @@ export function textoHorarios(horarios = {}) {
   return linhas.map((l) => ({ dias: dias(l), horas: l.horas }));
 }
 
+// Dia bloqueado: os bloqueios cobrem todo o horário aberto do dia (ou o dia inteiro,
+// se ele não tiver horário aberto). Aí nem o dono nem o cliente agendam nesse dia.
+export function diaBloqueado({ dia, barbeiro, extras = [], bloqueios = [] }) {
+  const iniDia = dataLocal(dia, '00:00').getTime();
+  const fimDia = iniDia + 24 * 60 * MIN_MS;
+  const doDia = bloqueios.filter((b) => b.inicio.getTime() < fimDia && b.fim.getTime() > iniDia);
+  if (!doDia.length) return false;
+  const blocos = new Set();
+  for (const p of barbeiro?.horarios?.[diaDaSemana(dia)] ?? []) {
+    adicionarBlocos(blocos, dataLocal(dia, p.inicio).getTime(), dataLocal(dia, p.fim).getTime());
+  }
+  for (const e of extras) adicionarBlocos(blocos, Math.max(e.inicio.getTime(), iniDia), Math.min(e.fim.getTime(), fimDia));
+  if (!blocos.size) adicionarBlocos(blocos, iniDia, fimDia);
+  return [...blocos].every((ms) => doDia.some((b) => b.inicio.getTime() <= ms && b.fim.getTime() >= ms + BLOCO_MS));
+}
+
 function adicionarBlocos(blocos, inicioMs, fimMs) {
   for (let ms = inicioMs; ms + BLOCO_MS <= fimMs; ms += BLOCO_MS) blocos.add(ms);
 }

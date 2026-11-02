@@ -2,9 +2,9 @@
 // e no remarcar do painel.
 import { BARBEARIA, BLOCO_MIN, DIAS_A_FRENTE } from './config.js';
 import {
-  calcularHorarios, diaISO, somarDias, dataLocal, horaTexto, dataTexto, limiteAntecedencia,
+  calcularHorarios, diaISO, somarDias, dataLocal, horaTexto, dataTexto, limiteAntecedencia, diaBloqueado,
 } from './agenda.js';
-import { esc, linkWhats, antecedenciaTexto, marcar } from './ui.js';
+import { esc, linkWhats, antecedenciaTexto, marcar, icone } from './ui.js';
 import * as dados from './dados.js';
 
 const BLOCO_MS = BLOCO_MIN * 60 * 1000;
@@ -34,6 +34,7 @@ export function seletorHorario(el, opcoes) {
       </button>`;
     }).join('')}</div>
     <div class="passo-hora"></div>`;
+  marcarDiasBloqueados(el.querySelector('.dias'));
 
   const elHora = el.querySelector('.passo-hora');
   el.querySelectorAll('.dia').forEach((b) => b.addEventListener('click', () => {
@@ -47,8 +48,10 @@ export function seletorHorario(el, opcoes) {
     const dia = diaEscolhido;
     elHora.innerHTML = `<h2>${numero + 1}. Horário</h2><p class="carregando">Buscando horários livres…</p>`;
     let horarios;
+    let bloqueado = false;
     try {
       const d = await dados.dadosDoDia(dia);
+      bloqueado = diaBloqueado({ ...d, dia });
       let ocupados = d.ocupadosMs;
       if (ignorar) {
         const meus = new Set();
@@ -62,6 +65,10 @@ export function seletorHorario(el, opcoes) {
       return;
     }
     if (dia !== diaEscolhido) return; // já trocou de dia
+    if (bloqueado) {
+      elHora.innerHTML = `<h2>${numero + 1}. Horário</h2>${avisoDiaBloqueado(dono)}`;
+      return;
+    }
 
     if (ignorar) horarios = horarios.filter((h) => h.inicio.getTime() !== ignorar.inicio.getTime());
     const livres = horarios.filter((h) => dono || h.situacao === 'livre');
@@ -83,6 +90,35 @@ export function seletorHorario(el, opcoes) {
 
   if (diaEscolhido) carregarHoras();
   return { recarregar: () => diaEscolhido && carregarHoras() };
+}
+
+// Aviso no lugar dos horários quando o dia todo está bloqueado (folga, férias)
+export function avisoDiaBloqueado(dono) {
+  return `
+    <div class="aviso-bloqueado">
+      ${icone('cadeado')}
+      <p><strong>A agenda deste dia está bloqueada.</strong><br>
+      ${dono ? 'Para agendar, desbloqueie o dia na agenda ou escolha outra data.' : 'Escolha outra data.'}</p>
+    </div>`;
+}
+
+// Põe um cadeado, na fileira de dias, nos dias que estão todo bloqueados
+export async function marcarDiasBloqueados(elDias) {
+  let barbeiro;
+  let bloqueios;
+  let extras;
+  try {
+    [barbeiro, bloqueios, extras] = await Promise.all([dados.getBarbeiro(), dados.listarBloqueios(), dados.listarExtras()]);
+  } catch (e) {
+    console.warn('dias bloqueados:', e);
+    return;
+  }
+  if (!bloqueios.length) return;
+  elDias.querySelectorAll('[data-dia]').forEach((b) => {
+    if (!diaBloqueado({ dia: b.dataset.dia, barbeiro, extras, bloqueios })) return;
+    b.classList.add('bloqueado');
+    b.title = 'Dia bloqueado';
+  });
 }
 
 // Horários a menos de 3h30: só falando direto com o dono
