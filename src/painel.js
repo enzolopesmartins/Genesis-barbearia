@@ -203,7 +203,7 @@ async function primeirosPassos() {
 
 // ---------- linha do tempo do dia ----------
 
-const PX_MIN = 1.3; // altura de 1 minuto na tela (30 min = 39 px)
+const PX_MIN = 2; // altura de 1 minuto na tela (30 min = 60 px, cabem as duas linhas do atendimento)
 const minutosDoDia = (dia, data) => Math.round((data.getTime() - dataLocal(dia, '00:00').getTime()) / 60000);
 const hhmmParaMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const minParaHhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

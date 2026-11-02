@@ -1492,3 +1492,8 @@ body.com-tela-escolha { overflow: hidden; }
 .te-lista:has(.cliente-linha) { gap: 0; }
 .fd-dia.bloqueado:not(.selecionada) { background: repeating-linear-gradient(135deg, rgba(248, 113, 113, .1) 0 6px, transparent 6px 12px), var(--cartao); border-color: rgba(248, 113, 113, .35); }
 .fd-dia.bloqueado .fd-num::after { content: " 🔒"; font-size: .65rem; vertical-align: middle; }
+
+/* Atendimento na grade: duas linhas sempre visíveis (horário em cima, cliente e serviço embaixo) */
+.lt-bloco { padding: 6px 10px; gap: 3px; align-content: center; }
+.lt-linha1 { line-height: 1.2; }
+.lt-linha2 { line-height: 1.3; font-size: .92rem; }
