@@ -1550,3 +1550,20 @@ body.modo-painel .marca span { display: none; }
 .campo-linha .campo-escolha { justify-self: stretch; }
 #venda h2 .det { color: var(--suave); font-size: .9rem; font-weight: 400; font-family: inherit; }
 #campo-produto { margin-top: 4px; }
+
+/* Forma de pagamento ao lado do nome, nas listas do Resumo (etiqueta pequena, na mesma linha) */
+.ls-nome { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.forma-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  color: var(--suave);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.forma-tag[data-forma="pix"] { color: #4fd1b5; border-color: rgba(79, 209, 181, .45); }
+.forma-tag[data-forma="dinheiro"] { color: #8fd36a; border-color: rgba(143, 211, 106, .45); }
+.forma-tag[data-forma="debito"] { color: #7fb2ff; border-color: rgba(127, 178, 255, .45); }
+.forma-tag[data-forma="credito"] { color: #d9a3ff; border-color: rgba(217, 163, 255, .45); }

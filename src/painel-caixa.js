@@ -472,17 +472,19 @@ export async function telaResumo() {
   const porServico = {};
   const porProduto = {};
   for (const c of comandas) {
+    const formas = (c.pagamentos ?? []).map((p) => p.forma);
     for (const i of c.itens ?? []) {
       const alvo = i.tipo === 'produto' ? porProduto : porServico;
-      alvo[i.nome] = alvo[i.nome] ?? { qtd: 0, valor: 0 };
+      alvo[i.nome] = alvo[i.nome] ?? { qtd: 0, valor: 0, formas: new Set() };
       alvo[i.nome].qtd += i.qtd;
+      formas.forEach((fo) => alvo[i.nome].formas.add(fo)); // como pagaram (pode ser mais de uma)
       alvo[i.nome].valor = arred(alvo[i.nome].valor + i.preco * i.qtd);
     }
   }
   const tabela = (obj, vazio) => {
     const linhas = Object.entries(obj).sort((a, b) => b[1].valor - a[1].valor);
     return linhas.length ? `<ul class="historico">${linhas.map(([nome, v]) => `
-      <li><div class="linha-simples"><span>${v.qtd}×</span><span>${esc(nome)}</span><span>${reais(v.valor)}</span></div></li>`).join('')}</ul>` : `<p class="vazio">${vazio}</p>`;
+      <li><div class="linha-simples"><span>${v.qtd}×</span><span class="ls-nome">${esc(nome)} ${[...v.formas].map((fo) => `<small class="forma-tag" data-forma="${esc(fo)}">${esc(nomeForma(fo))}</small>`).join('')}</span><span>${reais(v.valor)}</span></div></li>`).join('')}</ul>` : `<p class="vazio">${vazio}</p>`;
   };
 
   const soma = (obj, campo) => Object.values(obj).reduce((t, v) => t + v[campo], 0);
