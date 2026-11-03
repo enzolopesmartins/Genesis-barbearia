@@ -1,9 +1,9 @@
 // Página inicial para quem chega pelo link (antes do login): apresenta a barbearia,
-// mostra os serviços com preço e leva para o agendamento.
+// mostra os serviços e leva para o agendamento.
 import { BARBEARIA, FOTOS, ANTECEDENCIA_MIN } from './config.js';
 import { textoHorarios } from './agenda.js';
 import {
-  app, esc, reais, duracaoTexto, linkWhats, icone, guardarDestino, ir, aoSairDaTela,
+  app, esc, duracaoTexto, linkWhats, icone, guardarDestino, ir, aoSairDaTela,
 } from './ui.js';
 import * as dados from './dados.js';
 
@@ -36,7 +36,7 @@ export async function telaVitrine(usuario) {
 
     <section class="secao" id="servicos">
       <div class="secao-cabeca">
-        <p class="kicker">Serviços e preços</p>
+        <p class="kicker">Serviços</p>
         <h2 class="secao-titulo">Escolha o seu serviço</h2>
       </div>
       <div class="grade-servicos" id="lista-servicos"><p class="carregando">Carregando…</p></div>
@@ -48,7 +48,7 @@ export async function telaVitrine(usuario) {
         <h2 class="secao-titulo">Agendar leva menos de 1 minuto</h2>
       </div>
       <ol class="passos">
-        <li><span class="passo-num">1</span><div><strong>Escolha o serviço</strong><p>Veja todos os serviços e preços e escolha o seu.</p></div></li>
+        <li><span class="passo-num">1</span><div><strong>Escolha o serviço</strong><p>Veja todos os serviços e escolha o seu.</p></div></li>
         <li><span class="passo-num">2</span><div><strong>Escolha o dia e o horário</strong><p>Só aparecem os horários que estão livres de verdade.</p></div></li>
         <li><span class="passo-num">3</span><div><strong>Pronto, é só vir</strong><p>Você vê seus horários no site e pode remarcar ou cancelar quando quiser.</p></div></li>
       </ol>
@@ -153,7 +153,7 @@ async function carregarServicos(zap) {
     el.innerHTML = `<p class="vazio centro">Os serviços aparecem aqui em breve. Enquanto isso, <a href="${zap}" target="_blank" rel="noopener">fale com a gente no WhatsApp</a>.</p>`;
     return;
   }
-  // Tabela de preços, como o quadro da barbearia: só para ver, com um botão único embaixo
+  // Lista dos serviços (sem preço): só para ver, com um botão único embaixo
   el.innerHTML = `
     <ul class="tabela-precos">
       ${servicos.map((s) => `
@@ -162,14 +162,9 @@ async function carregarServicos(zap) {
             <span class="tp-nome">${esc(s.nome)}</span>
             <span class="tp-dur">${icone('relogio')} ${duracaoTexto(s.duracaoMin)}</span>
           </span>
-          <span class="tp-pontos" aria-hidden="true"></span>
-          <span class="tp-preco">${reais(s.preco)}</span>
         </li>`).join('')}
     </ul>
     <button class="btn grande tp-botao" data-agendar>${icone('calendario')} Agendar horário</button>`;
-
-  const menor = Math.min(...servicos.map((s) => s.preco));
-  app.querySelector('#fatos')?.insertAdjacentHTML('beforeend', `<li>${icone('check')} A partir de ${reais(menor)}</li>`);
 }
 
 async function carregarHorarios() {
