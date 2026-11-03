@@ -15,57 +15,14 @@ const BLOCO_MS = BLOCO_MIN * 60000;
 const PRIMEIRO = '06:00'; // horários oferecidos ao dono (fora do expediente aparecem marcados)
 const ULTIMO = '22:00';
 
-// param: "cliente=ID&dia=2026-11-04&hora=09:30" (tudo opcional)
-export async function telaMarcar(_usuario, param) {
-  const pedido = new URLSearchParams(param ?? '');
-  const escolha = { cliente: null, servico: null, dia: pedido.get('dia') ?? diaISO(new Date()), inicio: null, repetir: 0 };
-  const horaPedida = pedido.get('hora');
+// Cliente como aparece no campo e na lista de escolha (também na venda de produto)
+export const linhaCliente = (c) => `
+  <span class="avatar">${esc(iniciais(c.nome))}</span>
+  <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>`;
 
-  app.innerHTML = `
-    ${abas('#/painel')}
-    <div class="estreito" id="marcar">
-      <h1>Marcar horário</h1>
-      <p class="sub">Para cliente que ligou ou mandou mensagem. Aqui você pode marcar em cima da hora e fora do expediente.</p>
-      <h2>1. Cliente</h2>
-      <div id="passo-cliente"><p class="carregando">Carregando…</p></div>
-      <h2>2. Serviço</h2>
-      <div id="passo-servico"></div>
-      <div id="passo-data"></div>
-      <div id="passo-final"></div>
-      <div class="links"><a href="#/painel">Voltar à agenda</a></div>
-    </div>`;
-
-  const elCliente = app.querySelector('#passo-cliente');
-  const elServico = app.querySelector('#passo-servico');
-  const elData = app.querySelector('#passo-data');
-  const elFinal = app.querySelector('#passo-final');
-
-  let clientes = [];
-  let servicos = [];
-  try {
-    [clientes, servicos] = await Promise.all([dados.listarClientes(), dados.listarServicos()]);
-  } catch (e) {
-    console.error(e);
-    elCliente.innerHTML = '<p class="erro">Não foi possível carregar. Confira a internet e tente de novo.</p>';
-    return;
-  }
-
-  // ---------- 1. cliente (campo que abre a tela de escolha) ----------
-  const linhaCliente = (c) => `
-    <span class="avatar">${esc(iniciais(c.nome))}</span>
-    <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>`;
-
-  const desenharCliente = () => {
-    const c = escolha.cliente;
-    elCliente.innerHTML = `
-      <button type="button" class="campo-escolha ${c ? 'escolhido' : ''}" id="campo-cliente">
-        ${c ? linhaCliente(c) : `<span class="ce-icone">${icone('pessoas')}</span><span class="ce-vazio">Escolher cliente</span>`}
-        <span class="ce-seta" aria-hidden="true">›</span>
-      </button>`;
-    elCliente.querySelector('#campo-cliente').addEventListener('click', escolherCliente);
-  };
-
-  const escolherCliente = () => telaEscolha({
+// Tela de escolha de cliente, com busca e "Cliente novo"
+export function abrirEscolhaCliente(clientes, aoEscolher) {
+  telaEscolha({
     titulo: 'Escolher cliente',
     placeholder: 'Buscar pelo nome ou telefone',
     itens: clientes,
@@ -106,8 +63,57 @@ export async function telaMarcar(_usuario, param) {
         escolher(novo);
       });
     },
-    aoEscolher: (c) => { escolha.cliente = c; desenharCliente(); atualizar(); },
+    aoEscolher,
   });
+}
+
+// param: "cliente=ID&dia=2026-11-04&hora=09:30" (tudo opcional)
+export async function telaMarcar(_usuario, param) {
+  const pedido = new URLSearchParams(param ?? '');
+  const escolha = { cliente: null, servico: null, dia: pedido.get('dia') ?? diaISO(new Date()), inicio: null, repetir: 0 };
+  const horaPedida = pedido.get('hora');
+
+  app.innerHTML = `
+    ${abas('#/painel')}
+    <div class="estreito" id="marcar">
+      <h1>Marcar horário</h1>
+      <p class="sub">Para cliente que ligou ou mandou mensagem. Aqui você pode marcar em cima da hora e fora do expediente.</p>
+      <h2>1. Cliente</h2>
+      <div id="passo-cliente"><p class="carregando">Carregando…</p></div>
+      <h2>2. Serviço</h2>
+      <div id="passo-servico"></div>
+      <div id="passo-data"></div>
+      <div id="passo-final"></div>
+      <div class="links"><a href="#/painel">Voltar à agenda</a></div>
+    </div>`;
+
+  const elCliente = app.querySelector('#passo-cliente');
+  const elServico = app.querySelector('#passo-servico');
+  const elData = app.querySelector('#passo-data');
+  const elFinal = app.querySelector('#passo-final');
+
+  let clientes = [];
+  let servicos = [];
+  try {
+    [clientes, servicos] = await Promise.all([dados.listarClientes(), dados.listarServicos()]);
+  } catch (e) {
+    console.error(e);
+    elCliente.innerHTML = '<p class="erro">Não foi possível carregar. Confira a internet e tente de novo.</p>';
+    return;
+  }
+
+  // ---------- 1. cliente (campo que abre a tela de escolha) ----------
+  const desenharCliente = () => {
+    const c = escolha.cliente;
+    elCliente.innerHTML = `
+      <button type="button" class="campo-escolha ${c ? 'escolhido' : ''}" id="campo-cliente">
+        ${c ? linhaCliente(c) : `<span class="ce-icone">${icone('pessoas')}</span><span class="ce-vazio">Escolher cliente</span>`}
+        <span class="ce-seta" aria-hidden="true">›</span>
+      </button>`;
+    elCliente.querySelector('#campo-cliente').addEventListener('click', escolherCliente);
+  };
+
+  const escolherCliente = () => abrirEscolhaCliente(clientes, (c) => { escolha.cliente = c; desenharCliente(); atualizar(); });
 
   const clientePedido = pedido.get('cliente') && clientes.find((c) => c.id === pedido.get('cliente'));
   if (clientePedido) escolha.cliente = clientePedido;

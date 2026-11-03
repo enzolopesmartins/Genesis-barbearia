@@ -1526,3 +1526,27 @@ body.modo-painel .marca span { display: none; }
 .abas-resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 4px 0 12px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); }
 .abas-resumo button { padding: 10px; border: 0; border-radius: calc(var(--raio) - 4px); background: none; color: var(--suave); font: inherit; font-weight: 600; cursor: pointer; }
 .abas-resumo button.atual { background: var(--destaque); color: var(--destaque-texto); }
+
+/* Botão redondo "+" do dono (canto de baixo, em cima da barra): Agendamento ou Venda de produto */
+.botao-mais {
+  position: fixed;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 21;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+  cursor: pointer;
+}
+.botao-mais .icone { width: 26px; height: 26px; stroke-width: 2.4; }
+.campo-linha { display: grid; gap: 6px; justify-items: end; }
+.campo-linha .campo-escolha { justify-self: stretch; }
+#venda h2 .det { color: var(--suave); font-size: .9rem; font-weight: 400; font-family: inherit; }
+#campo-produto { margin-top: 4px; }

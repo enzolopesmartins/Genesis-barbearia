@@ -10,6 +10,7 @@ import * as painel from './painel.js';
 import * as marcar from './painel-marcar.js';
 import * as clientesPainel from './painel-clientes.js';
 import * as caixaPainel from './painel-caixa.js';
+import * as vendaPainel from './painel-venda.js';
 import * as dados from './dados.js';
 import { iniciarAtualizacao } from './atualizacao.js';
 
@@ -40,6 +41,7 @@ const DO_DONO = {
   '#/painel/clientes': clientesPainel.telaClientes,
   '#/painel/cliente/': clientesPainel.telaCliente,
   '#/painel/receber/': caixaPainel.telaReceber,
+  '#/painel/venda': vendaPainel.telaVenda,
   '#/painel/caixa': caixaPainel.telaCaixa,
   '#/painel/produtos': caixaPainel.telaProdutos,
   '#/painel/resumo': caixaPainel.telaResumo,
