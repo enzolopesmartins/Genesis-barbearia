@@ -128,7 +128,7 @@ export async function telaReceber(_usuario, param) {
       <form id="finalizar"><p class="erro" hidden></p>
         <button class="btn grande" ${estado.itens.length ? '' : 'disabled'}>${icone('check')} Finalizar ${reais(t)}</button>
       </form>
-      <div class="links"><a href="${ag ? `#/painel/atendimento/${esc(ag.id)}` : '#/painel/caixa'}">Voltar sem receber</a></div>`;
+      <div class="links"><a href="${ag ? `#/painel/atendimento/${esc(ag.id)}` : '#/painel'}">Voltar sem receber</a></div>`;
     ligar();
   }
 
@@ -190,10 +190,8 @@ export async function telaReceber(_usuario, param) {
       caixa.innerHTML = `
         <h1>Recebido!</h1>
         <p class="sucesso">${cliente ? esc(cliente.nome) : 'Venda avulsa'} · ${reais(r.total)} · ${pagamentos.map((p) => `${nomeForma(p.forma)} ${reais(p.valor)}`).join(' + ') || 'sem valor'}</p>
-        ${r.caixaAbertoAgora ? '<p class="nota">O caixa estava fechado e foi aberto agora, com R$ 0,00 na gaveta.</p>' : ''}
         <div class="acoes">
           <a class="btn contorno" href="#/painel">Voltar à agenda</a>
-          <a class="btn contorno" href="#/painel/caixa">Ver o caixa</a>
         </div>`;
     });
   }
@@ -517,7 +515,6 @@ export async function telaMais() {
     <div class="estreito">
       <h1>Mais</h1>
       <ul class="menu-mais">
-        <li><a href="#/painel/caixa">${icone('dinheiro')}<span><strong>Caixa</strong><span class="det">Abrir e fechar o caixa do dia, entradas e saídas</span></span></a></li>
         <li><a href="#/painel/resumo">${icone('grafico')}<span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
         <li><a href="#/painel/produtos">${icone('caixa')}<span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
         <li><a href="#/painel/servicos">${icone('tesoura')}<span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
