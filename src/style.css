@@ -1567,3 +1567,10 @@ body.modo-painel .marca span { display: none; }
 .forma-tag[data-forma="dinheiro"] { color: #8fd36a; border-color: rgba(143, 211, 106, .45); }
 .forma-tag[data-forma="debito"] { color: #7fb2ff; border-color: rgba(127, 178, 255, .45); }
 .forma-tag[data-forma="credito"] { color: #d9a3ff; border-color: rgba(217, 163, 255, .45); }
+
+/* Pergunta "O atendimento foi concluído?" quando um horário passa sem baixa */
+.pb-dados { display: grid; gap: 3px; padding: 14px 16px 10px; text-align: center; border-bottom: 1px solid var(--borda); }
+.pb-dados strong { font-size: 1.1rem; }
+.pb-dados span { color: var(--suave); font-size: .92rem; }
+.pb-pergunta { margin: 0; padding: 12px 16px 4px; text-align: center; font-weight: 700; }
+.pergunta-baixa .pb-nao, .pergunta-baixa .pb-nao .icone { color: var(--perigo); }

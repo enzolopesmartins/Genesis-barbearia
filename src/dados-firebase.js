@@ -287,6 +287,15 @@ export function observarAgenda(inicio, fim, cb) {
   return onSnapshot(q, (snap) => cb(snap.docs.map(comDatas)), (e) => console.error('agenda:', e));
 }
 
+// Atendimentos que já terminaram e continuam "Agendado" (ninguém deu baixa), dos últimos dias
+export async function pendentesDeBaixa(dias = 14) {
+  const agora = new Date();
+  const desde = new Date(agora.getTime() - dias * 86400000);
+  const snap = await getDocs(query(collection(db, 'agendamentos'),
+    where('inicio', '>=', ts(desde)), where('inicio', '<', ts(agora)), orderBy('inicio')));
+  return snap.docs.map(comDatas).filter((a) => a.status === 'Agendado' && a.fim <= agora);
+}
+
 // Observação, "confirmado" e outros detalhes do atendimento (só o dono)
 export async function atualizarAgendamento(id, campos) {
   await updateDoc(doc(db, 'agendamentos', id), campos);

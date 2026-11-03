@@ -65,6 +65,10 @@ export function telaAgenda() {
       <div id="agenda"><p class="carregando">Carregando…</p></div>
     </div>`;
   primeirosPassos();
+  // Atendimento que passou do horário sem baixa: pergunta ao abrir e confere a cada minuto
+  perguntarBaixa();
+  const relogioBaixa = setInterval(perguntarBaixa, 60000);
+  aoSairDaTela(() => clearInterval(relogioBaixa));
   if (!recorrenciasRenovadas) {
     recorrenciasRenovadas = true;
     renovarClientesFixos();
@@ -152,6 +156,58 @@ export function telaAgenda() {
   aoSairDaTela(parar);
 }
 telaAgenda.recarregar = () => ir('#/painel');
+
+// Para o dono não esquecer de dar baixa: quando um atendimento passa do horário e ainda
+// está "Agendado", aparece a pergunta "Foi concluído?". Sim abre o Receber; Não abre o Cancelar.
+// "Perguntar depois" só some até o site ser aberto de novo.
+const baixaAdiada = new Set();
+let buscandoBaixa = false;
+async function perguntarBaixa() {
+  if (buscandoBaixa || document.querySelector('.pergunta-baixa, .menu-horario, .tela-escolha')) return;
+  let pendentes;
+  buscandoBaixa = true;
+  try {
+    pendentes = (await dados.pendentesDeBaixa()).filter((a) => !baixaAdiada.has(a.id));
+  } catch (e) {
+    console.error(e);
+    return;
+  } finally {
+    buscandoBaixa = false;
+  }
+  const ag = pendentes[0];
+  if (!ag || location.hash !== '#/painel' || document.querySelector('.pergunta-baixa, .menu-horario')) return;
+
+  const quando = maiuscula(dataTexto(ag.inicio, { weekday: 'long', day: '2-digit', month: '2-digit' }).replace('-feira', ''));
+  const caixa = document.createElement('dialog');
+  caixa.className = 'menu-horario pergunta-baixa';
+  caixa.innerHTML = `
+    <p class="mh-titulo">Esse atendimento já passou</p>
+    <div class="pb-dados">
+      <strong>${esc(ag.clienteNome)}</strong>
+      <span>${esc(ag.servicoNome)} · ${reais(ag.preco)}</span>
+      <span>${esc(quando)} · ${horaTexto(ag.inicio)} às ${horaTexto(ag.fim)}</span>
+    </div>
+    <p class="pb-pergunta">O atendimento foi concluído?</p>
+    <a href="#/painel/receber/${esc(ag.id)}">${icone('check')} Sim, dar baixa</a>
+    <a href="#/painel/atendimento/${esc(ag.id)}/cancelar" class="pb-nao">${icone('alerta')} Não, cancelar</a>
+    <button type="button" class="link" data-depois>Perguntar depois${pendentes.length > 1 ? ` · mais ${pendentes.length - 1} sem baixa` : ''}</button>`;
+  document.body.append(caixa);
+  let proximo = false;
+  const fechar = () => { if (caixa.open) caixa.close(); };
+  caixa.addEventListener('close', () => {
+    caixa.remove();
+    if (proximo) perguntarBaixa(); // mostra o próximo sem baixa, se tiver
+  });
+  caixa.addEventListener('cancel', () => baixaAdiada.add(ag.id)); // botão voltar do celular
+  caixa.querySelectorAll('a').forEach((a) => a.addEventListener('click', fechar));
+  caixa.querySelector('[data-depois]').addEventListener('click', () => {
+    baixaAdiada.add(ag.id);
+    proximo = true;
+    fechar();
+  });
+  addEventListener('hashchange', fechar, { once: true });
+  caixa.showModal();
+}
 
 // Mantém reservadas as próximas semanas dos clientes fixos (uma vez por visita)
 async function renovarClientesFixos() {
@@ -341,7 +397,9 @@ function avisoBloqueado(dia, hora, { id, motivo }) {
 
 // ---------- detalhe do atendimento ----------
 
-export async function telaAtendimento(_usuario, id) {
+// param: ID do atendimento, ou "ID/cancelar" para já abrir o cancelar (vem da pergunta de baixa)
+export async function telaAtendimento(_usuario, param) {
+  const [id, acao] = String(param ?? '').split('/');
   app.innerHTML = `${abas('#/painel')}<div class="estreito"><p class="carregando">Carregando…</p></div>`;
   const caixa = app.querySelector('.estreito');
   const ag = await dados.getAgendamento(id).catch(() => null);
@@ -486,6 +544,10 @@ export async function telaAtendimento(_usuario, id) {
         ${zap ? `<a class="btn whats grande" href="${zap}" target="_blank" rel="noopener">${icone('conversa')} Avisar o cliente no WhatsApp</a>` : ''}
         <div class="links"><a href="#/painel">Voltar à agenda</a></div>`;
     });
+    if (acao === 'cancelar') {
+      caixa.querySelector('#abrir-cancelar').click();
+      formCancelar.scrollIntoView({ block: 'center' });
+    }
   }
 
   const botaoParar = caixa.querySelector('#parar-repetir');
