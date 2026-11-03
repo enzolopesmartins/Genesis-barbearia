@@ -1521,3 +1521,8 @@ body.modo-painel .marca span { display: none; }
 
 /* Mês e ano do dia escolhido, no topo da agenda */
 .agenda-mes { margin: 0 0 10px; text-align: center; font-size: 1.35rem; }
+
+/* Abas Serviços / Produtos dentro do Resumo */
+.abas-resumo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 4px 0 12px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); }
+.abas-resumo button { padding: 10px; border: 0; border-radius: calc(var(--raio) - 4px); background: none; color: var(--suave); font: inherit; font-weight: 600; cursor: pointer; }
+.abas-resumo button.atual { background: var(--destaque); color: var(--destaque-texto); }

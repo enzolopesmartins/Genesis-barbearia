@@ -430,6 +430,7 @@ const PERIODOS = {
   passado: 'Mês passado',
 };
 let periodoAtual = 'hoje';
+let abaResumo = 'servicos'; // aba aberta no Resumo: 'servicos' ou 'produtos'
 
 function intervaloDoPeriodo(p) {
   const hoje = diaISO(new Date());
@@ -487,24 +488,52 @@ export async function telaResumo() {
       <li><div class="linha-simples"><span>${v.qtd}×</span><span>${esc(nome)}</span><span>${reais(v.valor)}</span></div></li>`).join('')}</ul>` : `<p class="vazio">${vazio}</p>`;
   };
 
+  const soma = (obj, campo) => Object.values(obj).reduce((t, v) => t + v[campo], 0);
+  const totalServicos = arred(soma(porServico, 'valor'));
+  const totalProdutos = arred(soma(porProduto, 'valor'));
+  const unidades = soma(porProduto, 'qtd');
+  const vendasCom = (tipo) => comandas.filter((c) => (c.itens ?? []).some((i) => (i.tipo === 'produto') === (tipo === 'produto'))).length;
+  const vendasComServico = vendasCom('servico');
+  const vendasComProduto = vendasCom('produto');
+  const aba = (k, t) => `<button type="button" role="tab" aria-selected="${k === abaResumo}" class="${k === abaResumo ? 'atual' : ''}" data-aba="${k}">${t}</button>`;
+
   el.innerHTML = `
     <p class="nota">${esc(maiuscula(dataTexto(dataLocal(ini, '12:00'), { day: '2-digit', month: '2-digit' })))}${fim !== somarDias(ini, 1) ? ` a ${esc(dataTexto(dataLocal(somarDias(fim, -1), '12:00'), { day: '2-digit', month: '2-digit' }))}` : ''}</p>
-    <div class="gaveta"><span>Faturamento</span><strong>${reais(faturamento)}</strong></div>
-    <div class="numeros">
-      <div><strong>${atendidos}</strong><span>atendidos</span></div>
-      <div><strong>${reais(comandas.length ? arred(faturamento / comandas.length) : 0)}</strong><span>ticket médio</span></div>
-      <div><strong>${faltas}</strong><span>${faltas === 1 ? 'falta' : 'faltas'}</span></div>
+    <div class="abas-resumo" role="tablist">${aba('servicos', 'Serviços')}${aba('produtos', 'Produtos')}</div>
+
+    <div data-painel="servicos" ${abaResumo === 'servicos' ? '' : 'hidden'}>
+      <div class="gaveta"><span>Faturamento em serviços</span><strong>${reais(totalServicos)}</strong></div>
+      <div class="numeros">
+        <div><strong>${atendidos}</strong><span>atendidos</span></div>
+        <div><strong>${reais(vendasComServico ? arred(totalServicos / vendasComServico) : 0)}</strong><span>ticket médio</span></div>
+        <div><strong>${faltas}</strong><span>${faltas === 1 ? 'falta' : 'faltas'}</span></div>
+      </div>
+      <p class="nota">${cancelados} ${cancelados === 1 ? 'cancelado' : 'cancelados'} no período.</p>
+      <h2>Mais feitos</h2>
+      ${tabela(porServico, 'Nenhum serviço recebido no período.')}
     </div>
-    <p class="nota">${cancelados} ${cancelados === 1 ? 'cancelado' : 'cancelados'} no período.</p>
 
-    <h2>Como pagaram</h2>
-    ${Object.keys(porForma).length ? `<div class="numeros quatro">${Object.entries(porForma).map(([k]) => [k, nomeForma(k)]).map(([k, t]) => `<div><strong>${reais(porForma[k])}</strong><span>${t}</span></div>`).join('')}</div>` : '<p class="vazio">Nenhum pagamento no período.</p>'}
+    <div data-painel="produtos" ${abaResumo === 'produtos' ? '' : 'hidden'}>
+      <div class="gaveta"><span>Faturamento em produtos</span><strong>${reais(totalProdutos)}</strong></div>
+      <div class="numeros">
+        <div><strong>${unidades}</strong><span>${unidades === 1 ? 'unidade' : 'unidades'}</span></div>
+        <div><strong>${vendasComProduto}</strong><span>${vendasComProduto === 1 ? 'venda' : 'vendas'}</span></div>
+        <div><strong>${reais(vendasComProduto ? arred(totalProdutos / vendasComProduto) : 0)}</strong><span>por venda</span></div>
+      </div>
+      <h2>Mais vendidos</h2>
+      ${tabela(porProduto, 'Nenhum produto vendido no período.')}
+    </div>
 
-    <h2>Serviços</h2>
-    ${tabela(porServico, 'Nenhum serviço recebido no período.')}
+    <h2>Total do período</h2>
+    <div class="gaveta"><span>Serviços + produtos</span><strong>${reais(faturamento)}</strong></div>
+    ${Object.keys(porForma).length ? `<div class="numeros quatro">${Object.entries(porForma).map(([k, v]) => `<div><strong>${reais(v)}</strong><span>${nomeForma(k)}</span></div>`).join('')}</div>` : '<p class="vazio">Nenhum pagamento no período.</p>'}`;
 
-    <h2>Produtos vendidos</h2>
-    ${tabela(porProduto, 'Nenhum produto vendido no período.')}`;
+  // Trocar de aba só mostra/esconde, sem buscar de novo
+  el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => {
+    abaResumo = b.dataset.aba;
+    el.querySelectorAll('[data-aba]').forEach((x) => { x.classList.toggle('atual', x === b); x.setAttribute('aria-selected', String(x === b)); });
+    el.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== abaResumo; });
+  }));
 }
 
 // ---------- menu "Mais" ----------
