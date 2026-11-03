@@ -464,17 +464,14 @@ export async function telaResumo() {
     return;
   }
   const comandas = r.comandas.filter((c) => c.status !== 'cancelada');
-  const faturamento = arred(comandas.reduce((s, c) => s + c.total, 0));
   const contagem = (st) => r.agendamentos.filter((a) => a.status === st).length;
   const atendidos = contagem('Concluido');
   const faltas = contagem('Faltou');
   const cancelados = contagem('Cancelado');
 
-  const porForma = {};
   const porServico = {};
   const porProduto = {};
   for (const c of comandas) {
-    for (const p of c.pagamentos ?? []) porForma[p.forma] = arred((porForma[p.forma] ?? 0) + p.valor);
     for (const i of c.itens ?? []) {
       const alvo = i.tipo === 'produto' ? porProduto : porServico;
       alvo[i.nome] = alvo[i.nome] ?? { qtd: 0, valor: 0 };
@@ -492,9 +489,7 @@ export async function telaResumo() {
   const totalServicos = arred(soma(porServico, 'valor'));
   const totalProdutos = arred(soma(porProduto, 'valor'));
   const unidades = soma(porProduto, 'qtd');
-  const vendasCom = (tipo) => comandas.filter((c) => (c.itens ?? []).some((i) => (i.tipo === 'produto') === (tipo === 'produto'))).length;
-  const vendasComServico = vendasCom('servico');
-  const vendasComProduto = vendasCom('produto');
+  const vendasComProduto = comandas.filter((c) => (c.itens ?? []).some((i) => i.tipo === 'produto')).length;
   const aba = (k, t) => `<button type="button" role="tab" aria-selected="${k === abaResumo}" class="${k === abaResumo ? 'atual' : ''}" data-aba="${k}">${t}</button>`;
 
   el.innerHTML = `
@@ -505,28 +500,22 @@ export async function telaResumo() {
       <div class="gaveta"><span>Faturamento em serviços</span><strong>${reais(totalServicos)}</strong></div>
       <div class="numeros">
         <div><strong>${atendidos}</strong><span>atendidos</span></div>
-        <div><strong>${reais(vendasComServico ? arred(totalServicos / vendasComServico) : 0)}</strong><span>ticket médio</span></div>
         <div><strong>${faltas}</strong><span>${faltas === 1 ? 'falta' : 'faltas'}</span></div>
+        <div><strong>${cancelados}</strong><span>${cancelados === 1 ? 'cancelado' : 'cancelados'}</span></div>
       </div>
-      <p class="nota">${cancelados} ${cancelados === 1 ? 'cancelado' : 'cancelados'} no período.</p>
       <h2>Mais feitos</h2>
       ${tabela(porServico, 'Nenhum serviço recebido no período.')}
     </div>
 
     <div data-painel="produtos" ${abaResumo === 'produtos' ? '' : 'hidden'}>
       <div class="gaveta"><span>Faturamento em produtos</span><strong>${reais(totalProdutos)}</strong></div>
-      <div class="numeros">
+      <div class="numeros quatro">
         <div><strong>${unidades}</strong><span>${unidades === 1 ? 'unidade' : 'unidades'}</span></div>
         <div><strong>${vendasComProduto}</strong><span>${vendasComProduto === 1 ? 'venda' : 'vendas'}</span></div>
-        <div><strong>${reais(vendasComProduto ? arred(totalProdutos / vendasComProduto) : 0)}</strong><span>por venda</span></div>
       </div>
       <h2>Mais vendidos</h2>
       ${tabela(porProduto, 'Nenhum produto vendido no período.')}
-    </div>
-
-    <h2>Total do período</h2>
-    <div class="gaveta"><span>Serviços + produtos</span><strong>${reais(faturamento)}</strong></div>
-    ${Object.keys(porForma).length ? `<div class="numeros quatro">${Object.entries(porForma).map(([k, v]) => `<div><strong>${reais(v)}</strong><span>${nomeForma(k)}</span></div>`).join('')}</div>` : '<p class="vazio">Nenhum pagamento no período.</p>'}`;
+    </div>`;
 
   // Trocar de aba só mostra/esconde, sem buscar de novo
   el.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => {
