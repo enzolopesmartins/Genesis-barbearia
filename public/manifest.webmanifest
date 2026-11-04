@@ -1,11 +1,11 @@
 {
   "name": "Gênesis Barbearia",
-  "short_name": "Gênesis",
+  "short_name": "Gênesis Barbearia",
   "description": "Agende seu horário na Gênesis Barbearia",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0e0d0c",
-  "theme_color": "#0e0d0c",
+  "background_color": "#f5f3ee",
+  "theme_color": "#ffffff",
   "lang": "pt-BR",
   "icons": [
     {
