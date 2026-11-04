@@ -1,10 +1,11 @@
 // Dinheiro no painel do dono: receber (comanda), caixa do dia, produtos e estoque,
 // resumo do período e o menu "Mais".
+import { BARBEARIA, FOTOS } from './config.js';
 import { diaISO, somarDias, dataLocal, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, icone, toast,
 } from './ui.js';
-import { abas, maiuscula, quandoTexto } from './painel-comum.js';
+import { abas, cabecaVoltar, maiuscula, quandoTexto } from './painel-comum.js';
 import * as dados from './dados.js';
 
 export const FORMAS = { dinheiro: 'Dinheiro', pix: 'PIX', debito: 'Débito', credito: 'Crédito' };
@@ -363,7 +364,7 @@ export async function telaProdutos() {
     ${abas('#/painel/produtos')}
     <div class="estreito">
       ${pegarAviso()}
-      <h1>Produtos</h1>
+      ${cabecaVoltar('Produtos', '#/painel/mais')}
       <p class="sub">Pomadas, óleos e o que mais vender. Ao receber, o estoque baixa sozinho.</p>
       <button class="btn" id="novo">${icone('mais')} Novo produto</button>
       <div id="form-produto"></div>
@@ -448,7 +449,7 @@ export async function telaResumo() {
   app.innerHTML = `
     ${abas('#/painel/resumo')}
     <div class="estreito">
-      <h1>Resumo</h1>
+      ${cabecaVoltar('Resumo', '#/painel/mais')}
       <div class="chips rolar">${Object.entries(PERIODOS).map(([k, t]) => `<button type="button" class="chip ${k === periodoAtual ? 'selecionada' : ''}" data-periodo="${k}">${t}</button>`).join('')}</div>
       <div id="resumo-conteudo"><p class="carregando">Calculando…</p></div>
     </div>`;
@@ -534,12 +535,13 @@ export async function telaMais() {
   app.innerHTML = `
     ${abas('#/painel/mais')}
     <div class="estreito">
-      <h1>Mais</h1>
+      <h1 class="titulo-mais">Mais</h1>
+      <div class="mais-banner">${FOTOS.logo ? `<img src="${encodeURI(FOTOS.logo)}" alt="${esc(BARBEARIA.nome)}" onerror="this.remove()">` : ''}</div>
       <ul class="menu-mais">
-        <li><a href="#/painel/resumo">${icone('grafico')}<span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
-        <li><a href="#/painel/produtos">${icone('caixa')}<span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
-        <li><a href="#/painel/servicos">${icone('tesoura')}<span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
-        <li><a href="#/painel/horarios">${icone('relogio')}<span><strong>Horários</strong><span class="det">Expediente e horários extras</span></span></a></li>
+        <li><a href="#/painel/resumo"><span class="mm-icone roxo">${icone('grafico')}</span><span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
+        <li><a href="#/painel/produtos"><span class="mm-icone marrom">${icone('caixa')}</span><span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
+        <li><a href="#/painel/servicos"><span class="mm-icone verde">${icone('tesoura')}</span><span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
+        <li><a href="#/painel/horarios"><span class="mm-icone azul">${icone('relogio')}</span><span><strong>Horários</strong><span class="det">Expediente e horários extras</span></span></a></li>
       </ul>
     </div>`;
   // Aviso rápido: quantos produtos estão acabando

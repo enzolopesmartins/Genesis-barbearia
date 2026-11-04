@@ -19,7 +19,7 @@ export async function telaClientes() {
       ${pegarAviso()}
       <div class="cabeca-tela">
         <h1>Clientes</h1>
-        <a class="btn-mini ativo" href="#/painel/cliente/novo">+ Novo cliente</a>
+        <a class="btn-mais-topo" href="#/painel/cliente/novo" aria-label="Novo cliente">${icone('mais')}</a>
       </div>
       <label class="busca">
         <span class="sr">Buscar cliente</span>

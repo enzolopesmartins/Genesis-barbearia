@@ -4,7 +4,7 @@ import {
   app, esc, reais, enviar, erroTela, icone, toast,
 } from './ui.js';
 import { telaEscolha } from './escolha.js';
-import { abas, semAcento } from './painel-comum.js';
+import { abas, cabecaVoltar, semAcento } from './painel-comum.js';
 import { FORMAS, nomeForma } from './painel-caixa.js';
 import { linhaCliente, abrirEscolhaCliente } from './painel-marcar.js';
 import * as dados from './dados.js';
@@ -15,7 +15,7 @@ export async function telaVenda() {
   app.innerHTML = `
     ${abas('#/painel/venda')}
     <div class="estreito" id="venda">
-      <h1>Venda de produto</h1>
+      ${cabecaVoltar('Venda de produto', '#/painel')}
       <p class="sub">Para quem comprou um produto no balcão. O estoque baixa sozinho.</p>
       <div id="venda-conteudo"><p class="carregando">Carregando…</p></div>
     </div>`;
@@ -48,7 +48,7 @@ export async function telaVenda() {
     placeholder: 'Buscar produto',
     itens: produtos,
     filtrar: (p, termo) => semAcento(p.nome).includes(termo),
-    linha: (p) => `<button type="button" class="opcao" data-id="${esc(p.id)}" ${p.estoque <= 0 ? 'disabled' : ''}>${linhaProduto(p)}</button>`,
+    linha: (p) => `<button type="button" class="opcao" data-id="${esc(p.id)}" ${p.estoque <= 0 ? 'disabled' : ''}><span class="te-ico">${icone('caixa')}</span>${linhaProduto(p)}</button>`,
     vazio: 'Nenhum produto com esse nome.',
     aoEscolher: (p) => {
       const ja = venda.itens.find((i) => i.id === p.id);

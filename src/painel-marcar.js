@@ -7,7 +7,7 @@ import {
 } from './ui.js';
 import { avisoDiaBloqueado, marcarDiasBloqueados } from './seletor.js';
 import { telaEscolha } from './escolha.js';
-import { abas, maiuscula, iniciais, semAcento, quandoTexto, zapMarcado } from './painel-comum.js';
+import { abas, cabecaVoltar, maiuscula, iniciais, semAcento, quandoTexto, zapMarcado } from './painel-comum.js';
 import { vistaAgenda } from './painel.js';
 import * as dados from './dados.js';
 
@@ -76,15 +76,13 @@ export async function telaMarcar(_usuario, param) {
   app.innerHTML = `
     ${abas('#/painel')}
     <div class="estreito" id="marcar">
-      <h1>Marcar horário</h1>
-      <p class="sub">Para cliente que ligou ou mandou mensagem. Aqui você pode marcar em cima da hora e fora do expediente.</p>
-      <h2>1. Cliente</h2>
+      ${cabecaVoltar('Novo agendamento', '#/painel')}
+      <h2>Escolha o cliente</h2>
       <div id="passo-cliente"><p class="carregando">Carregando…</p></div>
-      <h2>2. Serviço</h2>
+      <h2>Escolha o serviço</h2>
       <div id="passo-servico"></div>
       <div id="passo-data"></div>
       <div id="passo-final"></div>
-      <div class="links"><a href="#/painel">Voltar à agenda</a></div>
     </div>`;
 
   const elCliente = app.querySelector('#passo-cliente');
@@ -140,7 +138,7 @@ export async function telaMarcar(_usuario, param) {
       placeholder: 'Buscar serviço',
       itens: servicos,
       filtrar: (sv, termo) => semAcento(sv.nome).includes(termo),
-      linha: (sv) => `<button type="button" class="opcao ${sv === escolha.servico ? 'selecionada' : ''}" data-id="${esc(sv.id)}">${linhaServico(sv)}</button>`,
+      linha: (sv) => `<button type="button" class="opcao ${sv === escolha.servico ? 'selecionada' : ''}" data-id="${esc(sv.id)}"><span class="te-ico">${icone('tesoura')}</span>${linhaServico(sv)}</button>`,
       vazio: 'Nenhum serviço com esse nome.',
       aoEscolher: (sv) => {
         escolha.servico = sv;
@@ -158,7 +156,7 @@ export async function telaMarcar(_usuario, param) {
     const dias = Array.from({ length: 60 }, (_, i) => somarDias(hoje, i));
     if (!dias.includes(escolha.dia)) escolha.dia = hoje;
     elData.innerHTML = `
-      <h2>3. Dia</h2>
+      <h2>Dia</h2>
       <div class="dias">${dias.map((d) => {
         const data = dataLocal(d, '12:00');
         return `<button type="button" class="dia ${d === escolha.dia ? 'selecionada' : ''}" data-dia="${d}">
@@ -167,7 +165,7 @@ export async function telaMarcar(_usuario, param) {
           <span class="sem">${dataTexto(data, { month: 'short' }).replace('.', '')}</span>
         </button>`;
       }).join('')}</div>
-      <h2>4. Horário</h2>
+      <h2>Horário</h2>
       <div id="horas"><p class="carregando">Buscando horários livres…</p></div>`;
     elData.querySelector('.dia.selecionada')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     marcarDiasBloqueados(elData.querySelector('.dias'));
@@ -235,7 +233,7 @@ export async function telaMarcar(_usuario, param) {
     if (!cliente || !servico || !inicio) { elFinal.innerHTML = ''; return; }
     const fim = new Date(inicio.getTime() + servico.duracaoMin * 60000);
     elFinal.innerHTML = `
-      <h2>5. Repetir?</h2>
+      <h2>Repetir?</h2>
       <div class="chips" role="radiogroup" aria-label="Repetir">
         ${[[0, 'Só desta vez'], [1, 'Toda semana'], [2, 'A cada 15 dias']].map(([v, t]) => `
           <button type="button" role="radio" class="chip ${escolha.repetir === v ? 'selecionada' : ''}" aria-checked="${escolha.repetir === v}" data-repetir="${v}">${t}</button>`).join('')}

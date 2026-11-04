@@ -8,7 +8,7 @@ import {
 } from './ui.js';
 import { seletorHorario, marcarDiasBloqueados } from './seletor.js';
 import {
-  abas, maiuscula, quandoTexto, zapLembrete, zapCancelado, zapMarcado,
+  abas, cabecaVoltar, maiuscula, quandoTexto, zapLembrete, zapCancelado, zapMarcado,
 } from './painel-comum.js';
 import { nomeForma } from './painel-caixa.js';
 import * as dados from './dados.js';
@@ -24,20 +24,19 @@ let observacoes = new Map();
 let observacoesCarregadas = false;
 export const esquecerObservacoes = () => { observacoesCarregadas = false; };
 
-// Fileira de dias: uma semana para trás e um mês e meio para frente
+// Semana do dia escolhido (domingo a sábado), com setas para a semana anterior e a próxima
 function fileiraDeDias() {
   const hoje = diaISO(new Date());
-  const dias = Array.from({ length: 52 }, (_, i) => somarDias(hoje, i - 7));
-  if (!dias.includes(vista.dia)) dias.push(vista.dia);
+  const domingo = somarDias(vista.dia, -dataLocal(vista.dia, '12:00').getUTCDay());
+  const dias = Array.from({ length: 7 }, (_, i) => somarDias(domingo, i));
   return `
-    <div class="fileira-dias" role="tablist" aria-label="Escolher o dia">
+    <div class="fileira-dias semana" role="tablist" aria-label="Escolher o dia">
       ${dias.map((d) => {
         const data = dataLocal(d, '12:00');
         const sel = d === vista.dia;
-        return `<button type="button" role="tab" aria-selected="${sel}" class="fd-dia ${sel ? 'selecionada' : ''} ${d === hoje ? 'hoje' : ''} ${d < hoje ? 'passado' : ''}" data-dia="${d}">
-          <span class="fd-mes">${d === hoje ? 'Hoje' : dataTexto(data, { month: 'short' }).replace('.', '')}</span>
+        return `<button type="button" role="tab" aria-selected="${sel}" class="fd-dia ${sel ? 'selecionada' : ''} ${d === hoje ? 'hoje' : ''}" data-dia="${d}">
+          <span class="fd-sem">${maiuscula(dataTexto(data, { weekday: 'short' }).replace('.', ''))}</span>
           <span class="fd-num">${dataTexto(data, { day: 'numeric' })}</span>
-          <span class="fd-sem">${dataTexto(data, { weekday: 'short' }).replace('.', '')}</span>
         </button>`;
       }).join('')}
     </div>`;
@@ -47,20 +46,23 @@ export function telaAgenda() {
   const ini = vista.dia;
   const fim = somarDias(vista.dia, 1);
   const hoje = diaISO(new Date());
-  const titulo = vista.dia === hoje ? 'Hoje' : maiuscula(dataTexto(dataLocal(vista.dia, '12:00'), { weekday: 'long', day: '2-digit', month: 'long' }));
-  // Mês e ano do dia escolhido, no topo (ex.: "Novembro de 2026")
-  const mesAno = maiuscula(dataTexto(dataLocal(vista.dia, '12:00'), { month: 'long', year: 'numeric' }));
+  // Mês e ano do dia escolhido, no topo (ex.: "Novembro 2026")
+  const mesAno = maiuscula(dataTexto(dataLocal(vista.dia, '12:00'), { month: 'long', year: 'numeric' }).replace(' de ', ' '));
 
   app.innerHTML = `
     ${abas('#/painel')}
     ${pegarAviso()}
     <div id="avisos-agenda"></div>
-    <h1 class="agenda-mes">${esc(mesAno)}</h1>
-    ${fileiraDeDias()}
-    <div class="agenda-dia">
-      <div class="agenda-titulo-dia">
-        <p><strong>${esc(titulo)}</strong> <span id="resumo"></span></p>
+    <div class="agenda-cabeca">
+      <div class="agenda-mes-linha">
+        <button type="button" class="seta-semana" data-semana="-7" aria-label="Semana anterior">‹</button>
+        <h1 class="agenda-mes">${esc(mesAno)}</h1>
+        <button type="button" class="seta-semana" data-semana="7" aria-label="Próxima semana">›</button>
       </div>
+      ${fileiraDeDias()}
+    </div>
+    ${vista.dia !== hoje ? `<button type="button" class="btn-hoje" data-hoje>${icone('seta')} Hoje</button>` : ''}
+    <div class="agenda-dia">
       <div id="bloqueios-dia"></div>
       <div id="agenda"><p class="carregando">Carregando…</p></div>
     </div>`;
@@ -74,18 +76,14 @@ export function telaAgenda() {
     renovarClientesFixos();
   }
 
-  // Deixa o dia escolhido no meio da fileira (só rola a fileira, não a página)
   const fileira = app.querySelector('.fileira-dias');
   marcarDiasBloqueados(fileira);
-  const sel = fileira.querySelector('.selecionada');
-  if (sel) fileira.scrollLeft = sel.offsetLeft - fileira.clientWidth / 2 + sel.clientWidth / 2;
-  fileira.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
-    vista.dia = b.dataset.dia;
-    telaAgenda.recarregar();
-  }));
+  const irPara = (dia) => { vista.dia = dia; telaAgenda.recarregar(); };
+  fileira.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.dia)));
+  app.querySelectorAll('[data-semana]').forEach((b) => b.addEventListener('click', () => irPara(somarDias(vista.dia, Number(b.dataset.semana)))));
+  app.querySelector('[data-hoje]')?.addEventListener('click', () => irPara(hoje));
 
   const elAgenda = app.querySelector('#agenda');
-  const elResumo = app.querySelector('#resumo');
   const elBloqueios = app.querySelector('#bloqueios-dia');
   let ags = null;
   let dadosDia = null; // expediente, extras e bloqueios do dia
@@ -119,9 +117,6 @@ export function telaAgenda() {
     if (!ags || !dadosDia) return;
     // Cancelados não aparecem na grade
     const ativos = ags.filter((a) => a.status !== 'Cancelado');
-    elResumo.textContent = ativos.length
-      ? `· ${ativos.length} ${ativos.length === 1 ? 'atendimento' : 'atendimentos'} · ${reais(ativos.filter((a) => a.status !== 'Faltou').reduce((s, a) => s + a.preco, 0))}`
-      : '';
 
     // Linha do tempo do dia (como no app antigo): o barbeiro rola pelas horas
     elAgenda.innerHTML = linhaDoTempo(vista.dia, ativos, dadosDia);
@@ -305,20 +300,20 @@ function linhaDoTempo(dia, ags, dadosDia) {
     <div class="linha-tempo" style="height:${(ate - de) * PX_MIN}px" data-de="${de}">
       ${horas.map((m) => `<div class="lt-hora" style="top:${y(m)}px"><span>${minParaHhmm(m)}</span></div>`).join('')}
       ${meias.map((m) => `<div class="lt-hora meia" style="top:${y(m)}px"></div>`).join('')}
-      ${fechadas.filter(([a, b]) => b > a).map(([a, b, nome]) => `<div class="lt-fechado ${nome === 'Almoço' ? 'almoco' : ''}" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>${nome}</span></div>`).join('')}
+      ${fechadas.filter(([a, b]) => b > a).map(([a, b, nome]) => `<div class="lt-fechado ${nome === 'Almoço' ? 'almoco' : ''}" style="top:${y(a)}px;height:${(b - a) * PX_MIN}px"><span>${nome}${nome === 'Fechado' ? '' : ` · ${minParaHhmm(a)} - ${minParaHhmm(b)}`}</span></div>`).join('')}
       ${folgas.filter((f) => f.ate > f.de).map((f) => `<div class="lt-fechado folga" data-de="${f.de}" data-ate="${f.ate}" data-id="${esc(f.id)}" data-motivo="${esc(f.motivo ?? '')}" style="top:${y(f.de)}px;height:${(f.ate - f.de) * PX_MIN}px"><span>Bloqueado${f.motivo ? ` · ${esc(f.motivo)}` : ''}</span></div>`).join('')}
       ${ags.map((a) => {
         const m1 = minutosDoDia(dia, a.inicio);
         const m2 = minutosDoDia(dia, a.fim);
         return `
           <a class="lt-bloco st-${esc(a.status)}" href="#/painel/atendimento/${esc(a.id)}" style="top:${y(m1)}px;height:${Math.max(28, (m2 - m1) * PX_MIN - 2)}px">
-            <span class="lt-linha1">${horaTexto(a.inicio)}–${horaTexto(a.fim)}
+            <span class="lt-linha1">${horaTexto(a.inicio)} - ${horaTexto(a.fim)}
               ${a.confirmado ? `<span class="lt-ok" title="Confirmado">${icone('check')}</span>` : ''}
               ${a.recorrenciaId ? `<span title="Cliente fixo">${icone('repetir')}</span>` : ''}
               ${observacoes.has(a.clienteUid) ? `<span class="lt-obs" title="${esc(observacoes.get(a.clienteUid))}">${icone('alerta')}</span>` : ''}
               ${a.status !== 'Agendado' ? `<span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span>` : ''}
             </span>
-            <span class="lt-linha2"><strong>${esc(a.clienteNome)}</strong> · ${esc(a.servicoNome)}</span>
+            <span class="lt-linha2">${esc(a.servicoNome)} - <strong>${esc(a.clienteNome)}</strong></span>
           </a>`;
       }).join('')}
       ${ehHoje && agoraMin >= de && agoraMin <= ate ? `<div class="lt-agora" style="top:${y(agoraMin)}px"><span>${horaTexto(new Date())}</span></div>` : ''}
@@ -644,7 +639,7 @@ export async function telaServicos() {
     ${abas('#/painel/servicos')}
     <div class="estreito">
       ${pegarAviso()}
-      <h1>Serviços</h1>
+      ${cabecaVoltar('Serviços', '#/painel/mais')}
       <p class="sub">O que aparece para o cliente escolher. Mudar preço ou duração vale só para os próximos agendamentos.</p>
       <button class="btn" id="novo">Novo serviço</button>
       <div id="form-servico"></div>
@@ -734,7 +729,7 @@ export async function telaHorarios() {
     ${abas('#/painel/horarios')}
     <div class="estreito">
       ${pegarAviso()}
-      <h1>Horários</h1>
+      ${cabecaVoltar('Horários', '#/painel/mais')}
       <h2>Horário de trabalho</h2>
       <p class="nota">Os horários vão de 30 em 30 minutos. Deixe o 2º período vazio se não tiver intervalo.</p>
       <form id="form-semana" class="cartao-form"><p class="carregando">Carregando…</p></form>
@@ -850,7 +845,7 @@ export function telaBloquear(_usuario, param) {
   app.innerHTML = `
     ${abas('#/painel')}
     <div class="estreito">
-      <h1>Bloquear horário</h1>
+      ${cabecaVoltar('Bloquear horários', '#/painel')}
       <p class="nota">Os clientes não conseguem marcar nos horários bloqueados.</p>
       <form id="form-bloqueio" class="cartao-form">
         <label>Dia <input name="de" type="date" required min="${hoje}" value="${dia}"></label>

@@ -201,7 +201,7 @@ export async function telaNovo(usuario, servicoInicial) {
       placeholder: 'Buscar serviço',
       itens: servicos,
       filtrar: (s, termo) => semAcento(s.nome).includes(termo),
-      linha: (s) => `<button type="button" class="opcao ${s === servico ? 'selecionada' : ''}" data-id="${esc(s.id)}">${linhaServico(s)}</button>`,
+      linha: (s) => `<button type="button" class="opcao ${s === servico ? 'selecionada' : ''}" data-id="${esc(s.id)}"><span class="te-ico">${icone('tesoura')}</span>${linhaServico(s)}</button>`,
       vazio: 'Nenhum serviço com esse nome.',
       aoEscolher: escolherServico,
     }));

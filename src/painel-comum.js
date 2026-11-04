@@ -19,28 +19,35 @@ export function abas(atual) {
     ${SEM_BOTAO_MAIS.some((r) => location.hash.startsWith(r)) ? '' : `<button type="button" class="botao-mais" data-botao-mais aria-label="Novo agendamento ou venda">${icone('mais')}</button>`}`;
 }
 
-// Botão redondo "+" no canto (todas as telas do dono, menos onde já se está agendando ou vendendo):
-// abre a janelinha com "Agendamento" e "Venda de produto"
+// Botão redondo "+" no canto (todas as telas do dono, menos onde já se está agendando ou vendendo).
+// Tocar abre as opções em cima dele, com o fundo escurecido; o "+" vira "×" para fechar.
 const SEM_BOTAO_MAIS = ['#/painel/marcar', '#/painel/venda', '#/painel/receber'];
 document.addEventListener('click', (ev) => {
-  if (!ev.target.closest('[data-botao-mais]')) return;
-  document.querySelector('.menu-horario')?.remove();
-  const menu = document.createElement('dialog');
-  menu.className = 'menu-horario';
-  menu.innerHTML = `
-    <p class="mh-titulo">O que você quer fazer?</p>
-    <a href="#/painel/marcar">${icone('calendario')} Agendamento</a>
-    <a href="#/painel/venda">${icone('caixa')} Venda de produto</a>
-    <button type="button" class="link" data-fechar>Fechar</button>`;
-  document.body.append(menu);
-  const fechar = () => { if (menu.open) menu.close(); };
-  menu.addEventListener('close', () => menu.remove());
-  menu.querySelector('[data-fechar]').addEventListener('click', fechar);
-  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', fechar));
-  menu.addEventListener('click', (e) => { if (e.target === menu) fechar(); }); // tocar fora fecha
+  const botao = ev.target.closest('[data-botao-mais]');
+  if (!botao) return;
+  const aberta = document.querySelector('.discagem');
+  if (aberta) { aberta.remove(); botao.classList.remove('aberto'); return; }
+  const discagem = document.createElement('div');
+  discagem.className = 'discagem';
+  discagem.innerHTML = `
+    <div class="dg-opcoes">
+      <a href="#/painel/marcar"><span class="dg-rotulo">Agendar horário</span><span class="dg-icone">${icone('calendario')}</span></a>
+      <a href="#/painel/venda"><span class="dg-rotulo">Venda de produto</span><span class="dg-icone">${icone('caixa')}</span></a>
+    </div>`;
+  const fechar = () => { discagem.remove(); botao.classList.remove('aberto'); };
+  discagem.addEventListener('click', fechar); // tocar fora (ou numa opção) fecha
   addEventListener('hashchange', fechar, { once: true });
-  menu.showModal();
+  botao.classList.add('aberto');
+  botao.before(discagem);
 });
+
+// Topo das telas de dentro: seta para voltar, título e (opcional) um botão à direita
+export const cabecaVoltar = (titulo, voltar, direita = '') => `
+  <div class="cabeca-voltar">
+    <a class="cv-voltar" href="${voltar}" aria-label="Voltar">${icone('seta')}</a>
+    <h1>${titulo}</h1>
+    ${direita}
+  </div>`;
 
 export const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const primeiroNome = (nome) => String(nome ?? '').trim().split(/\s+/)[0] ?? '';
