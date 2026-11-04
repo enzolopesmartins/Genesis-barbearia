@@ -1783,3 +1783,11 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .te-ico { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 50%; background: #e4e6ea; color: #7b8088; }
 .te-ico .icone { width: 18px; height: 18px; }
 .te-lista .opcao > .te-ico + span { flex: 1; min-width: 0; }
+
+/* Celular: o menu de cima agora é branco (não transparente), então a foto começa logo abaixo dele
+   para não cortar a cabeça de ninguém */
+@media (max-width: 759px) {
+  body.modo-vitrine .hero.com-foto { padding-top: 66px; }
+  body.modo-vitrine .hero-foto img { object-position: 30% 20%; }
+  body.modo-vitrine .hero-foto::after { background: linear-gradient(180deg, transparent 72%, var(--fundo) 100%); }
+}
