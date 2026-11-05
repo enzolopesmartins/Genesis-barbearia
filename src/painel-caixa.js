@@ -550,3 +550,57 @@ export async function telaMais() {
   const acabando = produtos.filter((p) => p.estoque <= (p.estoqueMinimo ?? 0));
   if (elProd && acabando.length) { elProd.textContent = `${acabando.length} ${acabando.length === 1 ? 'produto acabando' : 'produtos acabando'}`; elProd.classList.add('negativo'); }
 }
+
+// ---------- comandas do dia ----------
+// Tudo o que foi recebido no dia (atendimentos e vendas), com setas para ver outros dias.
+// No dia de hoje, em cima, os atendimentos que já passaram e ainda estão esperando receber.
+export async function telaComandas(_usuario, param) {
+  const hoje = diaISO(new Date());
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(param ?? '') ? param : hoje;
+  app.innerHTML = `
+    ${abas('#/painel/comandas')}
+    <div class="estreito" id="comandas">
+      <h1>Comandas</h1>
+      <div class="dia-navega">
+        <a class="seta-semana" href="#/painel/comandas/${somarDias(dia, -1)}" aria-label="Dia anterior">‹</a>
+        <strong>${dia === hoje ? 'Hoje' : esc(maiuscula(dataTexto(dataLocal(dia, '12:00'), { weekday: 'long', day: '2-digit', month: '2-digit' }).replace('-feira', '')))}</strong>
+        ${dia < hoje ? `<a class="seta-semana" href="#/painel/comandas/${somarDias(dia, 1)}" aria-label="Próximo dia">›</a>` : '<span class="seta-semana"></span>'}
+      </div>
+      <div id="comandas-conteudo"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const el = app.querySelector('#comandas-conteudo');
+
+  let comandas;
+  let pendentes = [];
+  try {
+    [comandas, pendentes] = await Promise.all([
+      dados.listarComandas(dataLocal(dia, '00:00'), dataLocal(somarDias(dia, 1), '00:00')),
+      dia === hoje ? dados.pendentesDeBaixa(1).then((l) => l.filter((a) => diaISO(a.inicio) === hoje)) : [],
+    ]);
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar as comandas.</p>';
+    return;
+  }
+  comandas.sort((a, b) => b.criadaEm - a.criadaEm);
+  const total = arred(comandas.reduce((s, c) => s + (c.total ?? 0), 0));
+
+  el.innerHTML = `
+    ${pendentes.length ? `
+      <h2>Esperando receber</h2>
+      <ul class="historico">${pendentes.map((a) => `
+        <li><a href="#/painel/receber/${esc(a.id)}">
+          <span>${horaTexto(a.inicio)}</span>
+          <span>${esc(a.clienteNome)}<span class="det"> · ${esc(a.servicoNome)}</span></span>
+          <span class="link">Receber</span>
+        </a></li>`).join('')}</ul>` : ''}
+
+    <div class="gaveta"><span>${comandas.length} ${comandas.length === 1 ? 'comanda' : 'comandas'}</span><strong>${reais(total)}</strong></div>
+    ${comandas.length ? `<ul class="historico">${comandas.map((c) => `
+      <li><div class="linha-simples">
+        <span>${horaTexto(c.criadaEm)}</span>
+        <span>${esc(c.clienteNome)}<span class="det">${esc((c.itens ?? []).map((i) => (i.qtd > 1 ? `${i.qtd}× ${i.nome}` : i.nome)).join(', '))} · ${esc((c.pagamentos ?? []).map((p) => nomeForma(p.forma)).join(' + ') || 'Sem valor')}</span></span>
+        <span>${reais(c.total ?? 0)}</span>
+      </div></li>`).join('')}</ul>` : '<p class="vazio">Nenhuma comanda neste dia.</p>'}
+    ${dia === hoje ? `<a class="btn contorno" href="#/painel/receber/avulsa">${icone('mais')} Nova comanda (sem atendimento)</a>` : ''}`;
+}

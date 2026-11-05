@@ -1519,9 +1519,9 @@ body.modo-cliente { padding-bottom: calc(83px + env(safe-area-inset-bottom)); }
 .fd-mes, .fd-sem { font-size: .64rem; }
 .fd-sem { padding-top: 3px; }
 
-/* Painel do dono: barra de baixo com 3 itens (Clientes · Agenda · Mais) e só o símbolo no topo */
-.abas { grid-template-columns: repeat(3, 1fr); }
-@media (min-width: 760px) { .abas { max-width: 460px; } }
+/* Painel do dono: barra de baixo com 5 itens (Caixa · Comandas · Agenda · Clientes · Mais) e só o símbolo no topo */
+.abas { grid-template-columns: repeat(5, 1fr); }
+@media (min-width: 760px) { .abas { max-width: 560px; } }
 body.modo-painel .marca span { display: none; }
 
 /* Mês e ano do dia escolhido, no topo da agenda */
@@ -1791,3 +1791,11 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
   body.modo-vitrine .hero-foto img { object-position: 30% 20%; }
   body.modo-vitrine .hero-foto::after { background: linear-gradient(180deg, transparent 72%, var(--fundo) 100%); }
 }
+
+/* Comandas: dia com setas para trocar */
+.dia-navega { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding: 4px; background: var(--cartao); border-radius: 10px; box-shadow: var(--sombra); }
+.dia-navega strong { font-weight: 600; }
+.dia-navega .seta-semana { display: grid; place-items: center; text-decoration: none; }
+#comandas .btn.contorno { margin-top: 14px; }
+#comandas .historico .det { display: block; margin-top: 2px; font-size: .82rem; }
+#comandas .historico span:nth-child(2) { flex: 1; min-width: 0; }

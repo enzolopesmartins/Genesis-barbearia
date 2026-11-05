@@ -43,6 +43,8 @@ const DO_DONO = {
   '#/painel/receber/': caixaPainel.telaReceber,
   '#/painel/venda': vendaPainel.telaVenda,
   '#/painel/caixa': caixaPainel.telaCaixa,
+  '#/painel/comandas': caixaPainel.telaComandas,
+  '#/painel/comandas/': caixaPainel.telaComandas,
   '#/painel/produtos': caixaPainel.telaProdutos,
   '#/painel/resumo': caixaPainel.telaResumo,
   '#/painel/mais': caixaPainel.telaMais,
