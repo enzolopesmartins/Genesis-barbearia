@@ -639,7 +639,7 @@ export async function telaServicos() {
     ${abas('#/painel/servicos')}
     <div class="estreito">
       ${pegarAviso()}
-      ${cabecaVoltar('Serviços', '#/painel/mais')}
+      ${cabecaVoltar('Serviços', '#/painel/cadastros')}
       <p class="sub">O que aparece para o cliente escolher. Mudar preço ou duração vale só para os próximos agendamentos.</p>
       <button class="btn" id="novo">Novo serviço</button>
       <div id="form-servico"></div>
@@ -729,7 +729,7 @@ export async function telaHorarios() {
     ${abas('#/painel/horarios')}
     <div class="estreito">
       ${pegarAviso()}
-      ${cabecaVoltar('Horários', '#/painel/mais')}
+      ${cabecaVoltar('Horários', '#/painel/cadastros')}
       <h2>Horário de trabalho</h2>
       <p class="nota">Os horários vão de 30 em 30 minutos. Deixe o 2º período vazio se não tiver intervalo.</p>
       <form id="form-semana" class="cartao-form"><p class="carregando">Carregando…</p></form>

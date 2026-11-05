@@ -9,7 +9,7 @@ import {
   query, where, orderBy, writeBatch, onSnapshot, Timestamp, increment,
 } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
-import { BARBEIRO_ID, BLOCO_MIN } from './config.js';
+import { BARBEIRO_ID, BLOCO_MIN, BARBEARIA, PARAMETROS } from './config.js';
 import { dataLocal, somarDias } from './agenda.js';
 
 const BLOCO_MS = BLOCO_MIN * 60 * 1000;
@@ -162,6 +162,29 @@ export async function getBarbeiro() {
 
 export async function salvarHorarios(horarios) {
   await setDoc(doc(db, 'barbeiros', BARBEIRO_ID), { horarios, ativo: true }, { merge: true });
+}
+
+// ---------- dados da barbearia e parâmetros (Mais > Empresa / Parâmetros) ----------
+
+// Ao abrir o site: troca os padrões de src/config.js pelo que o dono salvou.
+// Se a internet demorar, segue com os padrões para não travar a tela.
+export async function carregarConfig() {
+  const espera = new Promise((r) => { setTimeout(r, 2500, null); });
+  const snap = await Promise.race([getDoc(doc(db, 'config', 'barbearia')).catch(() => null), espera]);
+  const c = snap?.data();
+  if (!c) return;
+  for (const [k, v] of Object.entries(c.empresa ?? {})) if (k === 'nome' ? v : true) BARBEARIA[k] = v;
+  Object.assign(PARAMETROS, c.parametros ?? {});
+}
+
+export async function salvarEmpresa(empresa) {
+  await setDoc(doc(db, 'config', 'barbearia'), { empresa }, { merge: true });
+  Object.assign(BARBEARIA, empresa);
+}
+
+export async function salvarParametros(parametros) {
+  await setDoc(doc(db, 'config', 'barbearia'), { parametros }, { merge: true });
+  Object.assign(PARAMETROS, parametros);
 }
 
 // Folgas (bloqueios) e horários extras têm o mesmo formato: { inicio, fim, motivo }

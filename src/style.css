@@ -1799,3 +1799,35 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 #comandas .btn.contorno { margin-top: 14px; }
 #comandas .historico .det { display: block; margin-top: 2px; font-size: .82rem; }
 #comandas .historico span:nth-child(2) { flex: 1; min-width: 0; }
+
+/* Mais: mais cores para os ícones */
+.mm-icone.oliva { background: #8aa93a; }
+.mm-icone.verde-escuro { background: #2f5135; }
+.mm-icone.laranja { background: #f0a330; }
+.menu-mais + .menu-mais { margin-top: 12px; }
+
+/* Parâmetros: explicação embaixo de cada opção */
+#parametros label .det { display: block; margin-top: 4px; font-size: .82rem; color: var(--suave); font-weight: 400; }
+
+/* Aniversariantes: dia do aniversário no círculo; quem faz hoje fica dourado */
+.aniver-dia { font-weight: 700; color: var(--texto); }
+.aniver-hoje .aniver-dia { background: var(--ouro); color: #17120a; }
+
+/* Divulgação e Link personalizado */
+.link-mostra { margin: 0 0 10px; padding: 10px 12px; border-radius: 8px; background: var(--fundo-2); font-weight: 600; word-break: break-all; }
+.link-acoes { flex-wrap: wrap; }
+.link-acoes .btn { flex: 1 1 auto; }
+.link-servico h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.link-servico h2 .det { margin-left: auto; font-size: .82rem; color: var(--suave); font-weight: 500; }
+.qr-folha { display: grid; justify-items: center; gap: 8px; margin: 12px 0; padding: 18px; border: 2px solid var(--ouro); border-radius: 14px; background: #fff; text-align: center; color: #1f2329; }
+.qr-folha strong { font-size: 1.1rem; }
+.qr-folha span { font-size: .9rem; color: #6b7078; }
+.qr-logo { width: 64px; height: 64px; border-radius: 50%; }
+#qr { width: 220px !important; height: 220px !important; }
+
+/* Imprimir só o cartão do QR code */
+@media print {
+  body.imprimindo-qr * { visibility: hidden; }
+  body.imprimindo-qr .qr-folha, body.imprimindo-qr .qr-folha * { visibility: visible; }
+  body.imprimindo-qr .qr-folha { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: 320px; }
+}

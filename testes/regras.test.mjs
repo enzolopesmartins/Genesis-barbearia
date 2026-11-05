@@ -356,3 +356,43 @@ test('dono registra comanda, caixa, movimento e produto', async () => {
     await assertSucceeds(getDocs(collection(db, col)));
   }
 });
+
+// ---------- empresa e parâmetros (Mais > Empresa / Parâmetros) ----------
+
+const CONFIG = 'config/barbearia';
+const comParametros = (parametros) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), CONFIG), { parametros }));
+
+test('visitante lê os dados da barbearia; só o dono salva', async () => {
+  await assertSucceeds(setDoc(doc(dono(), CONFIG), { empresa: { nome: 'Gênesis', whatsapp: '5535999999999' } }));
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), CONFIG)));
+  await assertFails(setDoc(doc(ana(), CONFIG), { empresa: { nome: 'Outra' } }));
+  await assertFails(setDoc(doc(dono(), 'config/outro'), { empresa: { nome: 'Gênesis' } }));
+});
+
+test('dono não salva nome vazio, WhatsApp com letra nem parâmetro fora das opções', async () => {
+  await assertFails(setDoc(doc(dono(), CONFIG), { empresa: { nome: '' } }));
+  await assertFails(setDoc(doc(dono(), CONFIG), { empresa: { nome: 'G', whatsapp: 'abc' } }));
+  await assertFails(setDoc(doc(dono(), CONFIG), { parametros: { antecedenciaMin: 5 } }));
+  await assertFails(setDoc(doc(dono(), CONFIG), { parametros: { diasAFrente: 365 } }));
+  await assertFails(setDoc(doc(dono(), CONFIG), { outraCoisa: 1 }));
+  await assertSucceeds(setDoc(doc(dono(), CONFIG), { parametros: { antecedenciaMin: 60, cancelarAteMin: 120, diasAFrente: 30 } }));
+});
+
+test('com antecedência de 1h, cliente agenda para daqui a 2h', async () => {
+  await assertFails(lotar(ana(), 'ana', SERV.barba, daqui(2)).lote.commit());
+  await comParametros({ antecedenciaMin: 60 });
+  await assertSucceeds(lotar(ana(), 'ana', SERV.barba, daqui(2)).lote.commit());
+});
+
+test('com prazo de 6h para cancelar, cliente não cancela 5h antes; o dono cancela', async () => {
+  const ag = await anaAgenda(SERV.barba, 5);
+  await comParametros({ cancelarAteMin: 360 });
+  await assertFails(loteCancelar(ana(), ag, 'cliente').commit());
+  await assertSucceeds(loteCancelar(dono(), ag, 'dono').commit());
+});
+
+test('com prazo de 1h para cancelar, cliente cancela 5h antes', async () => {
+  const ag = await anaAgenda(SERV.barba, 5);
+  await comParametros({ cancelarAteMin: 60 });
+  await assertSucceeds(loteCancelar(ana(), ag, 'cliente').commit());
+});

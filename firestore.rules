@@ -9,10 +9,29 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/donos/$(request.auth.uid));
     }
 
-    // Cliente só agenda pelo site com pelo menos 3h30 (210 min) de antecedência.
-    // Mesmo valor de ANTECEDENCIA_MIN em src/config.js: mude nos dois lugares.
+    // Parâmetros que o dono escolhe no painel (Mais > Parâmetros), em config/barbearia.
+    // Sem o documento, valem os padrões (os mesmos de PARAMETROS em src/config.js).
+    function parametro(nome, padrao) {
+      let c = /databases/$(database)/documents/config/barbearia;
+      return exists(c) ? get(c).data.get('parametros', {}).get(nome, padrao) : padrao;
+    }
+
+    // Cliente só agenda pelo site com a antecedência mínima (padrão 3h30 = 210 min)
     function antecedenciaOk(d) {
-      return d.inicio > request.time + duration.value(210, 'm');
+      return d.inicio > request.time + duration.value(parametro('antecedenciaMin', 210), 'm');
+    }
+
+    function empresaOk(e) {
+      return e.keys().hasOnly(['nome', 'telefone', 'whatsapp', 'endereco', 'cidade', 'instagram', 'slogan', 'sobre'])
+        && e.get('nome', 'x') is string && e.get('nome', 'x').size() > 0 && e.get('nome', '').size() <= 60
+        && e.get('whatsapp', '') is string && e.get('whatsapp', '').matches('^[0-9]{0,15}$')
+        && e.get('sobre', '') is string && e.get('sobre', '').size() <= 1500;
+    }
+    function parametrosOk(p) {
+      return p.keys().hasOnly(['antecedenciaMin', 'cancelarAteMin', 'diasAFrente'])
+        && p.get('antecedenciaMin', 210) in [30, 60, 120, 180, 210, 240, 360, 720, 1440]
+        && p.get('cancelarAteMin', 0) in [0, 60, 120, 180, 360, 720, 1440]
+        && p.get('diasAFrente', 14) in [7, 14, 21, 30, 60];
     }
 
     // ID do slot: barbeiroId + '_' + inicio em milissegundos (UTC)
@@ -101,6 +120,16 @@ service cloud.firestore {
       allow write: if ehDono();
     }
 
+    // Dados da barbearia (Mais > Empresa) e parâmetros (Mais > Parâmetros).
+    // Público: a página inicial mostra nome, endereço e telefone para quem ainda não entrou.
+    match /config/{id} {
+      allow read: if true;
+      allow write: if ehDono() && id == 'barbearia'
+        && request.resource.data.keys().hasOnly(['empresa', 'parametros'])
+        && empresaOk(request.resource.data.get('empresa', {}))
+        && parametrosOk(request.resource.data.get('parametros', {}));
+    }
+
     match /bloqueios/{id} {
       allow read: if logado();
       allow write: if ehDono();
@@ -134,7 +163,7 @@ service cloud.firestore {
                .hasOnly(['status', 'canceladoPor'])
           && request.resource.data.status == 'Cancelado'
           && request.resource.data.canceladoPor == 'cliente'
-          && request.time < resource.data.inicio);
+          && request.time + duration.value(parametro('cancelarAteMin', 0), 'm') < resource.data.inicio);
 
       allow delete: if false;
     }

@@ -1,6 +1,6 @@
 // Escolha de dia e horário livre. Usado no novo agendamento, no remarcar do cliente
 // e no remarcar do painel.
-import { BARBEARIA, BLOCO_MIN, DIAS_A_FRENTE } from './config.js';
+import { BARBEARIA, BLOCO_MIN, PARAMETROS } from './config.js';
 import {
   calcularHorarios, diaISO, somarDias, dataLocal, horaTexto, dataTexto, limiteAntecedencia, diaBloqueado,
 } from './agenda.js';
@@ -19,7 +19,7 @@ const BLOCO_MS = BLOCO_MIN * 60 * 1000;
 export function seletorHorario(el, opcoes) {
   const { duracaoMin, servicoNome, dono = false, ignorar = null, numero = 1, onEscolher } = opcoes;
   const hoje = diaISO(new Date());
-  const qtd = dono ? 60 : DIAS_A_FRENTE;
+  const qtd = dono ? 60 : PARAMETROS.diasAFrente;
   const dias = Array.from({ length: qtd }, (_, i) => somarDias(hoje, i));
   let diaEscolhido = opcoes.dia ?? null;
 
@@ -129,7 +129,7 @@ function blocoContato(servicoNome, emCima) {
   return `
     <div class="contato">
       <p><strong>Precisa para antes das ${horaTexto(limite)}?</strong><br>
-      Pelo site, os horários são marcados com pelo menos ${antecedenciaTexto} de antecedência.
+      Pelo site, os horários são marcados com pelo menos ${antecedenciaTexto()} de antecedência.
       Para ${emCima.length === 1 ? 'o horário' : 'os horários'} ${esc(horas)}, fale direto com ${esc(BARBEARIA.nomeDono)}.</p>
       <a class="btn whats" href="${linkWhats(texto)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>
     </div>`;

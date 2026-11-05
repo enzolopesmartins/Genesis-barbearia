@@ -11,6 +11,7 @@ import * as marcar from './painel-marcar.js';
 import * as clientesPainel from './painel-clientes.js';
 import * as caixaPainel from './painel-caixa.js';
 import * as vendaPainel from './painel-venda.js';
+import * as maisPainel from './painel-mais.js';
 import * as dados from './dados.js';
 import { iniciarAtualizacao } from './atualizacao.js';
 
@@ -47,7 +48,14 @@ const DO_DONO = {
   '#/painel/comandas/': caixaPainel.telaComandas,
   '#/painel/produtos': caixaPainel.telaProdutos,
   '#/painel/resumo': caixaPainel.telaResumo,
-  '#/painel/mais': caixaPainel.telaMais,
+  '#/painel/mais': maisPainel.telaMais,
+  '#/painel/empresa': maisPainel.telaEmpresa,
+  '#/painel/cadastros': maisPainel.telaCadastros,
+  '#/painel/financeiro': maisPainel.telaFinanceiro,
+  '#/painel/parametros': maisPainel.telaParametros,
+  '#/painel/aniversariantes': maisPainel.telaAniversariantes,
+  '#/painel/divulgacao': maisPainel.telaDivulgacao,
+  '#/painel/links': maisPainel.telaLinks,
   '#/painel/servicos': painel.telaServicos,
   '#/painel/horarios': painel.telaHorarios,
   '#/painel/bloquear': painel.telaBloquear,
@@ -144,17 +152,25 @@ async function rodape() {
 
 // ---------- início do site ----------
 
-document.getElementById('marca').innerHTML = (() => {
+// Nome, logo e título no topo (de novo quando o dono muda o nome em Mais > Empresa)
+function desenharMarca() {
   const [primeiro, ...resto] = BARBEARIA.nome.split(' ');
   const logo = FOTOS.logo ? `<img class="marca-logo" src="${encodeURI(FOTOS.logo)}" alt="" width="34" height="34" onerror="this.remove()">` : '';
-  return `${logo}<span>${esc(primeiro)}${resto.length ? ` <small>${esc(resto.join(' '))}</small>` : ''}</span>`;
-})();
-document.title = `${BARBEARIA.nome} | Agende seu horário`;
-rodape();
+  document.getElementById('marca').innerHTML = `${logo}<span>${esc(primeiro)}${resto.length ? ` <small>${esc(resto.join(' '))}</small>` : ''}</span>`;
+  document.title = `${BARBEARIA.nome} | Agende seu horário`;
+  rodape();
+}
+addEventListener('empresa-salva', desenharMarca);
 
 window.addEventListener('hashchange', render);
 iniciarAtualizacao();
-dados.observarUsuario((u) => {
+// Primeiro os dados da barbearia (nome, endereço, parâmetros), depois o login e a tela
+dados.carregarConfig().finally(() => {
+  desenharMarca();
+  dados.observarUsuario(aoMudarUsuario);
+});
+
+function aoMudarUsuario(u) {
   const mudouPessoa = u?.uid !== usuario?.uid;
   usuario = u;
   usuarioCarregado = true;
@@ -169,4 +185,4 @@ dados.observarUsuario((u) => {
     }
   }
   render();
-});
+}

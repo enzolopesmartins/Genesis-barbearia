@@ -1,6 +1,5 @@
 // Dinheiro no painel do dono: receber (comanda), caixa do dia, produtos e estoque,
-// resumo do período e o menu "Mais".
-import { BARBEARIA, FOTOS } from './config.js';
+// resumo do período e as comandas do dia.
 import { diaISO, somarDias, dataLocal, horaTexto, dataTexto } from './agenda.js';
 import {
   app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, icone, toast,
@@ -364,7 +363,7 @@ export async function telaProdutos() {
     ${abas('#/painel/produtos')}
     <div class="estreito">
       ${pegarAviso()}
-      ${cabecaVoltar('Produtos', '#/painel/mais')}
+      ${cabecaVoltar('Produtos', '#/painel/cadastros')}
       <p class="sub">Pomadas, óleos e o que mais vender. Ao receber, o estoque baixa sozinho.</p>
       <button class="btn" id="novo">${icone('mais')} Novo produto</button>
       <div id="form-produto"></div>
@@ -449,7 +448,7 @@ export async function telaResumo() {
   app.innerHTML = `
     ${abas('#/painel/resumo')}
     <div class="estreito">
-      ${cabecaVoltar('Resumo', '#/painel/mais')}
+      ${cabecaVoltar('Resumo', '#/painel/financeiro')}
       <div class="chips rolar">${Object.entries(PERIODOS).map(([k, t]) => `<button type="button" class="chip ${k === periodoAtual ? 'selecionada' : ''}" data-periodo="${k}">${t}</button>`).join('')}</div>
       <div id="resumo-conteudo"><p class="carregando">Calculando…</p></div>
     </div>`;
@@ -527,28 +526,6 @@ export async function telaResumo() {
     el.querySelectorAll('[data-aba]').forEach((x) => { x.classList.toggle('atual', x === b); x.setAttribute('aria-selected', String(x === b)); });
     el.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== abaResumo; });
   }));
-}
-
-// ---------- menu "Mais" ----------
-
-export async function telaMais() {
-  app.innerHTML = `
-    ${abas('#/painel/mais')}
-    <div class="estreito">
-      <h1 class="titulo-mais">Mais</h1>
-      <div class="mais-banner">${FOTOS.logo ? `<img src="${encodeURI(FOTOS.logo)}" alt="${esc(BARBEARIA.nome)}" onerror="this.remove()">` : ''}</div>
-      <ul class="menu-mais">
-        <li><a href="#/painel/resumo"><span class="mm-icone roxo">${icone('grafico')}</span><span><strong>Resumo</strong><span class="det">Faturamento, atendimentos, faltas e mais vendidos</span></span></a></li>
-        <li><a href="#/painel/produtos"><span class="mm-icone marrom">${icone('caixa')}</span><span><strong>Produtos e estoque</strong><span class="det" id="mais-produtos">Cadastrar e repor</span></span></a></li>
-        <li><a href="#/painel/servicos"><span class="mm-icone verde">${icone('tesoura')}</span><span><strong>Serviços</strong><span class="det">Nome, preço e duração</span></span></a></li>
-        <li><a href="#/painel/horarios"><span class="mm-icone azul">${icone('relogio')}</span><span><strong>Horários</strong><span class="det">Expediente e horários extras</span></span></a></li>
-      </ul>
-    </div>`;
-  // Aviso rápido: quantos produtos estão acabando
-  const produtos = await dados.listarProdutos().catch(() => []);
-  const elProd = app.querySelector('#mais-produtos');
-  const acabando = produtos.filter((p) => p.estoque <= (p.estoqueMinimo ?? 0));
-  if (elProd && acabando.length) { elProd.textContent = `${acabando.length} ${acabando.length === 1 ? 'produto acabando' : 'produtos acabando'}`; elProd.classList.add('negativo'); }
 }
 
 // ---------- comandas do dia ----------

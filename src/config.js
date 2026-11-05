@@ -1,4 +1,5 @@
-// Dados da barbearia. Troque pelos de verdade.
+// Dados da barbearia. O dono muda em Mais > Empresa (fica no Firestore, em
+// config/barbearia, e substitui estes ao abrir o site). Estes são os padrões.
 export const BARBEARIA = {
   nome: 'Gênesis Barbearia',
   // Aparece no aviso das 3h30: "fale direto com ___"
@@ -33,13 +34,16 @@ export const BARBEIRO_ID = 'b01';
 
 export const BLOCO_MIN = 30;
 
-// Agendamento pelo site só com pelo menos 3h30 de antecedência.
-// Depois disso, o cliente fala direto com o dono. As regras do Firestore
-// (firestore.rules) exigem o mesmo valor: mude nos dois lugares.
-export const ANTECEDENCIA_MIN = 210;
-
-// Quantos dias à frente o cliente pode escolher.
-export const DIAS_A_FRENTE = 14;
+// Regras do agendamento pelo site. O dono muda em Mais > Parâmetros (fica no
+// Firestore, em config/barbearia, e as regras do Firestore conferem). Estes são os padrões.
+export const PARAMETROS = {
+  // Antecedência mínima para o cliente marcar pelo site; em cima da hora, fala direto com o dono
+  antecedenciaMin: 210,
+  // Até quanto tempo antes do horário o cliente pode cancelar ou remarcar sozinho (0 = até a hora)
+  cancelarAteMin: 0,
+  // Quantos dias à frente o cliente pode escolher
+  diasAFrente: 14,
+};
 
 // O Brasil não usa horário de verão: São Paulo é sempre UTC-3.
 export const FUSO = 'America/Sao_Paulo';

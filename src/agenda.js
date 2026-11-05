@@ -1,5 +1,5 @@
 // Cálculo dos horários livres (seção 10 do guia). Funções puras, sem Firebase.
-import { BLOCO_MIN, ANTECEDENCIA_MIN, FUSO, FUSO_OFFSET } from './config.js';
+import { BLOCO_MIN, PARAMETROS, FUSO, FUSO_OFFSET } from './config.js';
 
 const MIN_MS = 60 * 1000;
 const BLOCO_MS = BLOCO_MIN * MIN_MS;
@@ -33,7 +33,7 @@ export function dataTexto(data, opcoes = { weekday: 'long', day: '2-digit', mont
 }
 
 export function limiteAntecedencia(agora) {
-  return new Date(agora.getTime() + ANTECEDENCIA_MIN * MIN_MS);
+  return new Date(agora.getTime() + PARAMETROS.antecedenciaMin * MIN_MS);
 }
 
 // Devolve os horários de início para um serviço num dia:

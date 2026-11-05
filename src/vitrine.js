@@ -1,13 +1,11 @@
 // Página inicial para quem chega pelo link (antes do login): apresenta a barbearia,
 // mostra os serviços e leva para o agendamento.
-import { BARBEARIA, FOTOS, ANTECEDENCIA_MIN } from './config.js';
+import { BARBEARIA, FOTOS } from './config.js';
 import { textoHorarios } from './agenda.js';
 import {
-  app, esc, duracaoTexto, linkWhats, icone, guardarDestino, ir, aoSairDaTela,
+  app, esc, duracaoTexto, antecedenciaTexto, linkWhats, icone, guardarDestino, ir, aoSairDaTela,
 } from './ui.js';
 import * as dados from './dados.js';
-
-const antecedencia = `${Math.floor(ANTECEDENCIA_MIN / 60)}h${ANTECEDENCIA_MIN % 60 || ''}`;
 
 export async function telaVitrine(usuario) {
   const [nome1, ...resto] = BARBEARIA.nome.split(' ');
@@ -52,7 +50,7 @@ export async function telaVitrine(usuario) {
         <li><span class="passo-num">2</span><div><strong>Escolha o dia e o horário</strong><p>Só aparecem os horários que estão livres de verdade.</p></div></li>
         <li><span class="passo-num">3</span><div><strong>Pronto, é só vir</strong><p>Você vê seus horários no site e pode remarcar ou cancelar quando quiser.</p></div></li>
       </ol>
-      <p class="nota-centro">Pelo site, marque com pelo menos <strong>${antecedencia} de antecedência</strong>. Em cima da hora? <a href="${zap}" target="_blank" rel="noopener">Chame no WhatsApp</a>.</p>
+      <p class="nota-centro">Pelo site, marque com pelo menos <strong>${antecedenciaTexto()} de antecedência</strong>. Em cima da hora? <a href="${zap}" target="_blank" rel="noopener">Chame no WhatsApp</a>.</p>
     </section>
 
     ${FOTOS.galeria.length ? `

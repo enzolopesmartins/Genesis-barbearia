@@ -4,6 +4,7 @@ import {
   app, esc, reais, duracaoTexto, antecedenciaTexto, statusTexto, linkWhats, enviar, erroTela,
   avisar, pegarAviso, ir, formatarTelefone, olhoNaSenha, conferirEmail, exigirSenhaForte, mensagemErro, icone,
 } from './ui.js';
+import { PARAMETROS } from './config.js';
 import { seletorHorario } from './seletor.js';
 import { telaEscolha } from './escolha.js';
 import { semAcento } from './painel-comum.js';
@@ -141,17 +142,21 @@ export async function telaInicio(usuario) {
   }));
 }
 
+// Cancelar e remarcar pelo site só até o prazo de Mais > Parâmetros (as regras do Firestore conferem)
+const podeMexer = (a) => a.inicio.getTime() - Date.now() > PARAMETROS.cancelarAteMin * 60000;
+
 function cartao(a, futuro) {
   return `
     <div class="ag ${futuro ? '' : 'passado'}">
       <div class="quando">${esc(dataTexto(a.inicio))}, ${horaTexto(a.inicio)}</div>
       <div class="det">${esc(a.servicoNome)} · ${duracaoTexto(a.duracaoMin)} · ${reais(a.preco)}</div>
       <div><span class="etiqueta ${esc(a.status)}">${esc(statusTexto(a.status))}</span></div>
-      ${futuro ? `
+      ${futuro && podeMexer(a) ? `
         <div class="acoes">
           <a class="btn secundario" href="#/remarcar/${esc(a.id)}">Remarcar</a>
           <button class="btn perigo" data-cancelar="${esc(a.id)}">Cancelar</button>
         </div>` : ''}
+      ${futuro && !podeMexer(a) ? `<p class="det">Para cancelar ou remarcar agora, <a href="${linkWhats(`Olá! Preciso mexer no meu horário de ${a.servicoNome} às ${horaTexto(a.inicio)}.`)}" target="_blank" rel="noopener">fale pelo WhatsApp</a>.</p>` : ''}
     </div>`;
 }
 
@@ -252,7 +257,7 @@ export async function telaNovo(usuario, servicoInicial) {
 function conferirAntecedencia(horario, seletor) {
   if (horario < limiteAntecedencia(new Date())) {
     seletor.recarregar();
-    throw erroTela(`Esse horário ficou a menos de ${antecedenciaTexto}. Escolha outro ou chame no WhatsApp.`);
+    throw erroTela(`Esse horário ficou a menos de ${antecedenciaTexto()}. Escolha outro ou chame no WhatsApp.`);
   }
 }
 
@@ -265,7 +270,7 @@ function resumo(linhas) {
 export async function telaRemarcar(usuario, id) {
   app.innerHTML = '<p class="carregando">Carregando…</p>';
   const ag = await dados.getAgendamento(id).catch(() => null);
-  if (!ag || ag.clienteUid !== usuario.uid || ag.status !== 'Agendado' || ag.inicio <= new Date()) {
+  if (!ag || ag.clienteUid !== usuario.uid || ag.status !== 'Agendado' || !podeMexer(ag)) {
     app.innerHTML = `
       <h1>Remarcar</h1>
       <p class="vazio">Esse agendamento não pode mais ser remarcado pelo site.</p>
