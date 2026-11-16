@@ -93,6 +93,10 @@ function render() {
     [tela, param] = achar(usuario.dono ? DO_DONO : DO_CLIENTE, hash);
     if (!tela) return trocar(inicio);
   }
+  // Entrou com Google e ainda não tem telefone: primeiro completa o perfil
+  if (usuario && !usuario.dono && !usuario.telefone && tela !== cliente.telaPerfil && !achar(SEMPRE, hash)[0]) {
+    return trocar('#/perfil');
+  }
 
   const vitrine = tela === telaVitrine;
   const areaCliente = Boolean(usuario && !usuario.dono);

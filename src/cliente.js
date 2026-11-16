@@ -12,6 +12,33 @@ import * as dados from './dados.js';
 
 // ---------- login ----------
 
+// Logo do Google (as cores oficiais do "G")
+const G_GOOGLE = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+  <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+  <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+  <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+  <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+const BOTAO_GOOGLE = (texto) =>
+  `<p class="ou"><span>ou</span></p><button type="button" class="botao-google" data-google>${G_GOOGLE} ${texto}</button>`;
+
+// O erro do Google aparece no mesmo lugar dos erros do formulário
+function ligarGoogle(form) {
+  const botao = app.querySelector('[data-google]');
+  const erro = form.querySelector('.erro');
+  botao.addEventListener('click', async () => {
+    botao.disabled = true;
+    erro.hidden = true;
+    try {
+      await dados.entrarComGoogle();
+    } catch (e) {
+      console.error(e);
+      erro.textContent = mensagemErro(e);
+      erro.hidden = false;
+    }
+    if (botao.isConnected) botao.disabled = false;
+  });
+}
+
 export function telaEntrar() {
   app.innerHTML = `
     <p class="kicker">Agendamento</p>
@@ -30,6 +57,7 @@ export function telaEntrar() {
       <p class="erro" hidden></p>
       <button class="btn">Entrar</button>
     </form>
+    ${BOTAO_GOOGLE('Entrar com Google')}
     <div class="links">
       <a href="#/recuperar">Esqueci a senha</a>
       <a href="#/">Voltar ao início</a>
@@ -38,6 +66,7 @@ export function telaEntrar() {
   const form = app.querySelector('form');
   const email = conferirEmail(form.email);
   enviar(form, (f) => dados.entrar(email(), f.senha.value));
+  ligarGoogle(form);
 }
 
 export function telaCriarConta() {
@@ -54,11 +83,13 @@ export function telaCriarConta() {
       <p class="erro" hidden></p>
       <button class="btn">Criar conta</button>
     </form>
+    ${BOTAO_GOOGLE('Criar com Google')}
     <div class="links"><a href="#/entrar">Já tenho conta</a></div>`;
   olhoNaSenha(app);
   const form = app.querySelector('form');
   const email = conferirEmail(form.email);
   const senha = exigirSenhaForte(form.senha);
+  ligarGoogle(form);
   enviar(form, (f) => dados.criarConta({
     nome: f.nome.value.trim(),
     telefone: telefoneValido(f.telefone.value),
@@ -324,6 +355,7 @@ export function telaPerfil(usuario) {
   app.innerHTML = `
     ${pegarAviso()}
     <h1>Meu perfil</h1>
+    ${usuario.telefone ? '' : '<p class="aviso-telefone">Falta só o seu telefone (WhatsApp) para terminar a conta e poder agendar.</p>'}
     <form id="form-perfil">
       <label>Nome <input name="nome" autocomplete="name" required value="${esc(usuario.nome)}"></label>
       <label>Telefone (WhatsApp) <input name="telefone" type="tel" autocomplete="tel" required value="${esc(usuario.telefone)}"></label>
@@ -332,8 +364,8 @@ export function telaPerfil(usuario) {
     </form>
     <h2>E-mail</h2>
     <p class="email-atual">${esc(usuario.email)}</p>
-    <p class="nota">É com ele que você entra no site.</p>
-    <details class="dobra" id="trocar-email">
+    <p class="nota">${usuario.temSenha ? 'É com ele que você entra no site.' : 'É a sua conta do Google: é com ela que você entra no site.'}</p>
+    <details class="dobra" id="trocar-email" ${usuario.temSenha ? '' : 'hidden'}>
       <summary>Trocar e-mail</summary>
       <form id="form-email">
         <label>E-mail novo <input name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
@@ -348,9 +380,10 @@ export function telaPerfil(usuario) {
     <a class="btn perigo" href="${linkWhats(`Olá! Quero excluir minha conta do site de agendamento (e-mail: ${usuario.email}).`)}" target="_blank" rel="noopener">Pedir exclusão da conta</a>
     <div class="links"><a href="#/">Voltar</a></div>`;
   enviar(app.querySelector('#form-perfil'), async (f) => {
+    const completou = !usuario.telefone;
     await dados.atualizarPerfil(usuario.uid, { nome: f.nome.value.trim(), telefone: telefoneValido(f.telefone.value) });
-    avisar('Dados salvos.');
-    ir('#/perfil');
+    avisar(completou ? 'Conta pronta! Já pode agendar.' : 'Dados salvos.');
+    ir(completou ? '#/' : '#/perfil');
   });
 
   const formEmail = app.querySelector('#form-email');

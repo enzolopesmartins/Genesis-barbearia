@@ -2,6 +2,7 @@
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   EmailAuthProvider, reauthenticateWithCredential, verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import {
@@ -36,6 +37,8 @@ async function montarUsuario(u) {
     ...perfil?.data(),
     email: u.email, // o do login vale mais (pode ter acabado de trocar)
     dono: Boolean(dono?.exists()),
+    // Entrou só com Google: não tem senha no site (trocar e-mail pede a senha)
+    temSenha: u.providerData.some((p) => p.providerId === 'password'),
   };
   if (!usuario.dono) garantirFicha(usuario);
   // Trocou o e-mail (confirmou pelo link): leva o e-mail novo para o perfil e a ficha
@@ -55,7 +58,7 @@ async function sincronizarEmail(uid, email, dono) {
 // Todo cliente do site tem uma ficha em "clientes" (o dono vê na lista de clientes).
 // Contas criadas antes da lista existir ganham a ficha no próximo acesso.
 async function garantirFicha({ uid, nome, telefone, email }) {
-  if (!nome) return;
+  if (!nome || !telefone) return; // quem entrou com Google ganha a ficha quando coloca o telefone
   try {
     const ficha = await getDoc(doc(db, 'clientes', uid));
     if (!ficha.exists()) await setDoc(doc(db, 'clientes', uid), { nome, telefone, email, origem: 'site', criadoEm: Timestamp.now() });
@@ -98,6 +101,19 @@ export async function criarConta({ nome, telefone, email, senha }) {
   await avisar();
 }
 
+// Entrar com Google: abre a janelinha do Google; se o navegador bloquear, vai para a página dele e volta.
+// Quem entra pela primeira vez assim cai no perfil para colocar o telefone.
+export async function entrarComGoogle() {
+  const google = new GoogleAuthProvider();
+  google.setCustomParameters({ prompt: 'select_account' });
+  try {
+    await signInWithPopup(auth, google);
+  } catch (e) {
+    if (e.code === 'auth/popup-blocked') return signInWithRedirect(auth, google);
+    throw e;
+  }
+}
+
 export const recuperarSenha = (email) => sendPasswordResetEmail(auth, email);
 
 // Troca do e-mail de login: pede a senha de novo (segurança) e o Firebase manda um
@@ -110,7 +126,10 @@ export async function trocarEmail(novoEmail, senha) {
 export const sair = () => signOut(auth);
 
 export async function atualizarPerfil(uid, { nome, telefone }) {
-  await updateDoc(doc(db, 'usuarios', uid), { nome, telefone });
+  const email = auth.currentUser.email;
+  // Quem entrou com Google ainda não tem perfil nem ficha: cria aqui
+  await setDoc(doc(db, 'usuarios', uid), { nome, telefone, email }, { merge: true });
+  await garantirFicha({ uid, nome, telefone, email });
   await updateDoc(doc(db, 'clientes', uid), { nome, telefone }).catch((e) => console.warn('ficha do cliente:', e));
   await updateProfile(auth.currentUser, { displayName: nome });
   await avisar();
