@@ -29,6 +29,44 @@ crédito, duas formas); caixa do dia (entradas, retiradas, conferência e fecham
 produtos com baixa automática de estoque; quem deve; resumo do período; serviços, horário de
 trabalho, horários extras e folgas.
 
+## Gênesis Afiações
+
+Aba do painel (Mais > Gênesis Afiações) para as afiações de alicate, tesoura e afins.
+Ela troca a folha escrita à mão por uma folha impressa.
+
+- **Pedidos:** lista com recebido / pronto / entregue. Novo pedido tem cliente, serviços com
+  quantidade, total no Pix/cartão e total no dinheiro.
+- **Serviços:** o dono cadastra cada serviço com o preço no Pix/cartão e no dinheiro. A lista
+  começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
+  sem apagar.
+- **Clientes:** nome e telefone de quem traz para afiar (separados dos clientes da barbearia).
+- **Folha impressa:** 72 mm de largura, preto no branco, para bobina térmica de 80 mm. Igual à
+  folha de papel: dados do cliente, serviços, valores, cuidados com o alicate, símbolo
+  (`public/afiacoes-logo.png`), WhatsApp e endereço. Os textos fixos ficam em `AFIACOES` no
+  `src/config.js`.
+
+Só o dono lê e grava (`afiacaoClientes`, `afiacaoServicos`, `afiacaoPedidos`). Pedido não se
+apaga. O pedido guarda nome e preço dos serviços, então mudar um preço não altera pedidos antigos.
+
+### Imprimir
+
+**Como está hoje:** o botão Imprimir abre a tela de impressão do aparelho com a folha pronta.
+Na impressora térmica, use escala 100% e desligue "Cabeçalhos e rodapés".
+
+**Próximo passo (impressora chega na sexta, 18/12/2026):**
+- Impressora térmica Leopardo de 80 mm, com bobina térmica 80 mm (ex.: 80 × 40). O celular do
+  dono é Android.
+- Quando chegar:
+  1. Fazer a folha de teste da impressora e tirar foto dela e da etiqueta de baixo (modelo e
+     tipo de Bluetooth).
+  2. Imprimir um pedido pelo site e tirar foto da folha que saiu.
+  3. Acertar o tamanho das letras pela foto.
+  4. Fazer o botão "Imprimir direto", com um toque e sem a tela de impressão:
+     - Se o Bluetooth for **BLE**: Web Bluetooth no Chrome do Android. Na primeira vez escolhe a
+       impressora, depois imprime direto.
+     - Se for só **Bluetooth clássico**: o app gratuito RawBT recebe a folha e imprime.
+- O iPhone não serve para imprimir direto pelo site (o Safari não tem Web Bluetooth).
+
 ## Rodar no computador
 
 ```bash
@@ -90,6 +128,7 @@ Regras do banco: `npx firebase deploy --only firestore`.
 | `src/painel-marcar.js` | Dono marca horário (cliente da lista ou novo, fora do expediente, cliente fixo) |
 | `src/painel-clientes.js` | Lista de clientes com busca e ficha do cliente (histórico, WhatsApp) |
 | `src/painel-caixa.js` | Receber (comanda), caixa do dia, produtos e estoque, resumo e menu Mais |
+| `src/painel-afiacoes.js` | Gênesis Afiações: pedidos, clientes, serviços e folha impressa |
 | `src/painel-comum.js` | Abas do painel, textos de data e mensagens prontas de WhatsApp |
 | `src/seletor.js` | Escolha de dia e horário (usado no agendar e no remarcar) |
 | `src/ui.js` | Utilidades de tela (formatação, WhatsApp, avisos) |
