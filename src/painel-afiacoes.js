@@ -158,6 +158,10 @@ async function telaNovoPedido() {
     el.innerHTML = '<p class="erro">Não foi possível carregar. Confira a internet e tente de novo.</p>';
     return;
   }
+  if (!servicos.length) {
+    el.innerHTML = '<p class="vazio">Nenhum serviço cadastrado. <a href="#/painel/afiacoes/servicos">Cadastre os serviços e preços</a> primeiro.</p>';
+    return;
+  }
 
   el.innerHTML = `
     <form id="form-pedido">
@@ -389,7 +393,7 @@ async function telaServicosAfiacao() {
     if (s) f.scrollIntoView({ behavior: 'smooth' });
   };
   app.querySelector('#limpar').addEventListener('click', () => editar(null));
-  el.innerHTML = `
+  el.innerHTML = !servicos.length ? '<p class="vazio">Nenhum serviço ainda. Cadastre embaixo, na ordem em que devem sair na folha.</p>' : `
     <ul class="af-lista-servicos">${servicos.map((s, n) => `
       <li class="${s.ativo ? '' : 'desativado'}">
         <button type="button" class="af-editar" data-editar="${esc(s.id)}">

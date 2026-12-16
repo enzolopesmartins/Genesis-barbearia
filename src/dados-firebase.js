@@ -600,22 +600,9 @@ export async function dadosResumo(inicio, fim) {
 // ---------- Gênesis Afiações (Mais > Afiações) ----------
 // Clientes, serviços e pedidos próprios, separados dos da barbearia. Só o dono lê e grava.
 
-// Serviços da folha de papel de hoje; criados uma vez, quando a coleção ainda está vazia
-const SERVICOS_AFIACAO_INICIAIS = [
-  ['Afiação alicate cutícula', 14, 12], ['Afiação de lâmina', 0, 0], ['Mola', 0, 0],
-  ['Alicate novo afiado', 0, 0], ['Tesoura', 0, 0], ['Faca', 0, 0], ['Espátula', 0, 0],
-];
-
+// O dono cadastra os serviços em Afiações > Serviços (a lista começa vazia)
 export async function listarServicosAfiacao({ todos = false } = {}) {
-  let snap = await getDocs(collection(db, 'afiacaoServicos'));
-  if (snap.empty) {
-    const lote = writeBatch(db);
-    SERVICOS_AFIACAO_INICIAIS.forEach(([nome, precoCartao, precoDinheiro], ordem) => {
-      lote.set(doc(collection(db, 'afiacaoServicos')), { nome, precoCartao, precoDinheiro, ordem, ativo: true });
-    });
-    await lote.commit();
-    snap = await getDocs(collection(db, 'afiacaoServicos'));
-  }
+  const snap = await getDocs(collection(db, 'afiacaoServicos'));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
     .filter((s) => todos || s.ativo)
     .sort((a, b) => a.ordem - b.ordem);
