@@ -45,8 +45,8 @@ Ela troca a folha escrita à mão por uma folha impressa.
   (`public/afiacoes-logo.png`), WhatsApp e endereço. Os textos fixos ficam em `AFIACOES` no
   `src/config.js`.
 
-Só o dono lê e grava (`afiacaoClientes`, `afiacaoServicos`, `afiacaoPedidos`). Pedido não se
-apaga. O pedido guarda nome e preço dos serviços, então mudar um preço não altera pedidos antigos.
+Só o dono lê e grava (`afiacaoClientes`, `afiacaoServicos`, `afiacaoPedidos`). Só o pedido
+pode ser excluído (botão "Excluir pedido", com confirmação). O pedido guarda nome e preço dos serviços, então mudar um preço não altera pedidos antigos.
 
 ### Imprimir
 

@@ -274,8 +274,22 @@ async function telaPedido(id, imprimirAgora) {
       </div>
       <button type="button" class="btn grande" id="imprimir">Imprimir</button>
       <div class="folha-tela">${htmlDaFolha(servicos, pedido)}</div>
+      <button type="button" class="btn perigo" id="excluir">Excluir pedido</button>
       <div class="links"><a href="#/painel/afiacoes">Voltar aos pedidos</a></div>`;
     el.querySelector('#imprimir').addEventListener('click', () => imprimir(servicos, pedido));
+    el.querySelector('#excluir').addEventListener('click', async (ev) => {
+      if (!confirm(`Excluir o pedido de ${pedido.clienteNome || 'cliente'}? Não dá para desfazer.`)) return;
+      ev.currentTarget.disabled = true;
+      try {
+        await dados.excluirPedidoAfiacao(pedido.id);
+        avisar('Pedido excluído.');
+        ir('#/painel/afiacoes');
+      } catch (e) {
+        console.error(e);
+        ev.currentTarget.disabled = false;
+        alert('Não foi possível excluir. Confira a internet e tente de novo.');
+      }
+    });
     el.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
       await dados.mudarStatusPedidoAfiacao(pedido.id, b.dataset.status);
       pedido.status = b.dataset.status;

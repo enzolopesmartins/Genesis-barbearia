@@ -141,8 +141,7 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /afiacaoPedidos/{id} {
-      allow read, create, update: if ehDono();
-      allow delete: if false;
+      allow read, create, update, delete: if ehDono();
     }
 
     match /bloqueios/{id} {

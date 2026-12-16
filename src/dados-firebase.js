@@ -645,3 +645,7 @@ export async function criarPedidoAfiacao(pedido) {
 export async function mudarStatusPedidoAfiacao(id, status) {
   await updateDoc(doc(db, 'afiacaoPedidos', id), { status });
 }
+
+export async function excluirPedidoAfiacao(id) {
+  await deleteDoc(doc(db, 'afiacaoPedidos', id));
+}
