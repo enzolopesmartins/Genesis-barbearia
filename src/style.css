@@ -1912,3 +1912,15 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .fl-rodape strong { font-size: 10pt; }
 .fl-rodape > span { flex: 1; justify-content: flex-end; min-width: 0; font-size: 6.6pt; }
 .fl-rodape > span > span { min-width: 0; }
+/* Valores dentro da folha: letra um pouco menor e nada passa da borda da direita */
+.folha { overflow: hidden; }
+.fl-pagar { font-size: 9pt; gap: 1.5mm; }
+.fl-pagar span { min-width: 15mm; font-size: 9pt; }
+.fl-data { flex-shrink: 1; min-width: 0; }
+.fl-pagar > div { flex: none; }
+.fl-valor { flex: none; font-size: 8.4pt; }
+.fl-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Nome do serviço inteiro: letra menor e, se ainda não couber, quebra a linha em vez de cortar */
+.fl-linha { font-size: 7.8pt; }
+.fl-nome { white-space: normal; overflow: visible; }
+.fl-logo { width: 22mm; height: 22mm; }
