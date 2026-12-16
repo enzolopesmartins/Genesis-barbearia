@@ -8,7 +8,7 @@ import { linkWhats, numeroWhats, icone } from './ui.js';
 // Caixa · Comandas · Agenda (botão grande no meio) · Clientes · Mais. O resto fica dentro de "Mais".
 const DENTRO_DO_MAIS = ['#/painel/mais', '#/painel/resumo', '#/painel/produtos', '#/painel/servicos', '#/painel/horarios',
   '#/painel/empresa', '#/painel/cadastros', '#/painel/financeiro', '#/painel/parametros', '#/painel/aniversariantes',
-  '#/painel/divulgacao', '#/painel/links'];
+  '#/painel/divulgacao', '#/painel/links', '#/painel/afiacoes'];
 export function abas(atual) {
   const marcada = DENTRO_DO_MAIS.includes(atual) ? '#/painel/mais' : atual.startsWith('#/painel/comandas') ? '#/painel/comandas' : atual;
   const item = (h, ico, t, classe = '') => `<a href="${h}" class="${classe} ${h === marcada ? 'atual' : ''}"${h === marcada ? ' aria-current="page"' : ''}>${icone(ico)}<span>${t}</span></a>`;
@@ -25,7 +25,7 @@ export function abas(atual) {
 
 // Botão redondo "+" no canto (todas as telas do dono, menos onde já se está agendando ou vendendo).
 // Tocar abre as opções em cima dele, com o fundo escurecido; o "+" vira "×" para fechar.
-const SEM_BOTAO_MAIS = ['#/painel/marcar', '#/painel/venda', '#/painel/receber'];
+const SEM_BOTAO_MAIS = ['#/painel/marcar', '#/painel/venda', '#/painel/receber', '#/painel/afiacoes'];
 document.addEventListener('click', (ev) => {
   const botao = ev.target.closest('[data-botao-mais]');
   if (!botao) return;

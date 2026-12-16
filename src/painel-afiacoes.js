@@ -1,0 +1,424 @@
+// Gênesis Afiações (Mais > Afiações): troca a folha escrita à mão por uma folha impressa.
+// Pedidos (histórico), Novo pedido, Clientes e Serviços e preços. Só o dono vê.
+import { AFIACOES } from './config.js';
+import { diaISO } from './agenda.js';
+import {
+  app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, formatarTelefone, telefoneTexto, icone,
+} from './ui.js';
+import { abas, cabecaVoltar, semAcento } from './painel-comum.js';
+import { lerValor } from './painel-caixa.js';
+import * as dados from './dados.js';
+
+const arred = (n) => Math.round(n * 100) / 100;
+const dataBR = (iso) => iso.split('-').reverse().join('/');
+const STATUS = { recebido: 'Recebido', pronto: 'Pronto', entregue: 'Entregue' };
+
+export function calcular(itens) {
+  return {
+    totalCartao: arred(itens.reduce((s, i) => s + i.quantidade * i.precoCartao, 0)),
+    totalDinheiro: arred(itens.reduce((s, i) => s + i.quantidade * i.precoDinheiro, 0)),
+  };
+}
+
+// Topo de todas as telas da aba: voltar para o Mais e as três partes
+function topo(atual) {
+  const aba = (h, t) => `<a href="#/painel/afiacoes${h}" class="${h === atual ? 'atual' : ''}">${t}</a>`;
+  return `
+    ${abas('#/painel/afiacoes')}
+    ${cabecaVoltar('Afiações', '#/painel/mais')}
+    <nav class="abas-resumo tres">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}</nav>`;
+}
+
+export function telaAfiacoes(_usuario, param) {
+  const [parte, id, acao] = String(param ?? '').split('/');
+  if (parte === 'novo') return telaNovoPedido();
+  if (parte === 'clientes') return telaClientesAfiacao();
+  if (parte === 'servicos') return telaServicosAfiacao();
+  if (parte === 'pedido') return telaPedido(id, acao === 'imprimir');
+  return telaPedidos();
+}
+
+// ---------- a folha (igual à de papel) ----------
+
+// servicos: os ativos, na ordem da folha; pedido.itens: só os marcados (com o preço do dia do pedido)
+export function htmlDaFolha(servicos, pedido) {
+  const linhas = [...servicos, ...pedido.itens.filter((i) => !servicos.some((s) => s.id === i.servicoId)).map((i) => ({ id: i.servicoId, nome: i.nome }))];
+  return `
+    <div class="folha">
+      <h1>GÊNESIS AFIAÇÕES</h1>
+      <p class="fl-campo">Nome: <span>${esc(pedido.clienteNome)}</span></p>
+      <p class="fl-campo">Telefone: <span>${esc(pedido.clienteTelefone)}</span></p>
+      <div class="fl-servicos">${linhas.map((s) => {
+        const item = pedido.itens.find((i) => i.servicoId === s.id);
+        return `
+        <div class="fl-linha ${item ? 'marcada' : ''}">
+          <span class="fl-caixa">${item ? item.quantidade : ''}</span>
+          <span class="fl-nome">${esc(s.nome.toUpperCase())}</span>
+          <span class="fl-pontos"></span>
+          <span class="fl-valor">${item ? reais(item.quantidade * item.precoCartao) : 'R$<i></i>'}</span>
+        </div>`;
+      }).join('')}</div>
+      <p class="fl-total">VALOR: ${reais(pedido.totalCartao)}</p>
+      <div class="fl-pagar">
+        <p class="fl-data">Data: <span>${dataBR(pedido.data)}</span></p>
+        <div>
+          <p>Pix/Cartão: <span>${reais(pedido.totalCartao)}</span></p>
+          <p>Dinheiro: <span>${reais(pedido.totalDinheiro)}</span></p>
+        </div>
+      </div>
+      <h2>CUIDE BEM DO SEU ALICATE</h2>
+      <div class="fl-cuidados">
+        <ul>${AFIACOES.cuidados.map((c) => `<li>${c}</li>`).join('')}</ul>
+        <img class="fl-logo" src="${AFIACOES.logo}" alt="" onerror="this.remove()">
+      </div>
+      <div class="fl-rodape">
+        <strong>${icone('conversa')} ${esc(AFIACOES.whatsapp)}</strong>
+        <span>${icone('local')}<span>${AFIACOES.endereco.map(esc).join('<br>')}</span></span>
+      </div>
+    </div>`;
+}
+
+// Imprime só a folha, na largura da bobina térmica de 80 mm
+export function imprimir(servicos, pedido) {
+  let area = document.getElementById('area-impressao');
+  if (!area) {
+    area = document.createElement('div');
+    area.id = 'area-impressao';
+    document.body.append(area);
+  }
+  area.innerHTML = htmlDaFolha(servicos, pedido);
+  // O tamanho do papel vale só para esta impressão (o QR code da Divulgação usa folha comum)
+  const pagina = document.createElement('style');
+  pagina.textContent = '@page { size: 80mm auto; margin: 0; }';
+  document.head.append(pagina);
+  document.body.classList.add('imprimindo-folha');
+  const img = area.querySelector('img');
+  const pronto = img && !img.complete ? new Promise((r) => { img.onload = r; img.onerror = r; }) : Promise.resolve();
+  pronto.then(() => {
+    print();
+    document.body.classList.remove('imprimindo-folha');
+    pagina.remove();
+  });
+}
+
+// ---------- pedidos (histórico) ----------
+
+async function telaPedidos() {
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${pegarAviso()}
+      ${topo('')}
+      <a class="btn grande" href="#/painel/afiacoes/novo">${icone('mais')} Novo pedido</a>
+      <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar pedido"></div>
+      <div id="lista"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const el = app.querySelector('#lista');
+  let pedidos;
+  try {
+    pedidos = await dados.listarPedidosAfiacao();
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar os pedidos.</p>';
+    return;
+  }
+  const busca = app.querySelector('#busca');
+  const desenhar = () => {
+    const termo = semAcento(busca.value.trim());
+    const digitos = busca.value.replace(/\D/g, '');
+    const achados = pedidos.filter((p) => !termo || semAcento(p.clienteNome).includes(termo)
+      || (digitos.length >= 3 && String(p.clienteTelefone).replace(/\D/g, '').includes(digitos)));
+    el.innerHTML = achados.length ? `
+      <ul class="historico">${achados.slice(0, 200).map((p) => `
+        <li><a href="#/painel/afiacoes/pedido/${esc(p.id)}">
+          <span>${dataBR(p.data).slice(0, 5)}</span>
+          <span>${esc(p.clienteNome)}<span class="det"> · ${p.itens.map((i) => `${i.quantidade}× ${esc(i.nome)}`).join(', ')}</span></span>
+          <span class="etiqueta af-${p.status}">${STATUS[p.status]}</span>
+        </a></li>`).join('')}</ul>`
+      : `<p class="vazio">${pedidos.length ? 'Nenhum pedido com esse nome ou telefone.' : 'Nenhum pedido ainda.'}</p>`;
+  };
+  busca.addEventListener('input', desenhar);
+  desenhar();
+}
+
+// ---------- novo pedido ----------
+
+async function telaNovoPedido() {
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${topo('')}
+      <div id="novo"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const el = app.querySelector('#novo');
+  let clientes;
+  let servicos;
+  try {
+    [clientes, servicos] = await Promise.all([dados.listarClientesAfiacao(), dados.listarServicosAfiacao()]);
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar. Confira a internet e tente de novo.</p>';
+    return;
+  }
+
+  el.innerHTML = `
+    <form id="form-pedido">
+      <h2>Cliente</h2>
+      <div class="cartao-form">
+        <label>Nome <input name="nome" required maxlength="60" autocomplete="off" placeholder="Digite o nome ou o telefone"></label>
+        <div id="sugestoes" class="af-sugestoes"></div>
+        <label>Telefone <input name="telefone" inputmode="tel" maxlength="20" autocomplete="off" placeholder="(35) 99999-9999"></label>
+        <p class="det" id="cliente-status">Cliente novo: o site cadastra ao salvar.</p>
+      </div>
+      <h2>Serviços</h2>
+      <ul class="af-servicos">${servicos.map((s) => `
+        <li>
+          <label class="af-marca"><input type="checkbox" data-servico="${esc(s.id)}">
+            <span><strong>${esc(s.nome)}</strong><span class="det">${reais(s.precoCartao)} no Pix/cartão · ${reais(s.precoDinheiro)} no dinheiro</span></span></label>
+          <input type="number" class="af-qtd" data-qtd="${esc(s.id)}" min="1" max="99" value="1" aria-label="Quantidade de ${esc(s.nome)}" disabled>
+        </li>`).join('')}</ul>
+      <div class="total-comanda af-totais">
+        <span>Pix/Cartão</span><strong id="total-cartao">${reais(0)}</strong>
+        <span>Dinheiro</span><strong id="total-dinheiro">${reais(0)}</strong>
+        <span class="det">Data: ${dataBR(diaISO(new Date()))}</span>
+      </div>
+      <p class="erro" hidden></p>
+      <button class="btn grande">${icone('check')} Salvar e imprimir</button>
+    </form>`;
+
+  const f = el.querySelector('#form-pedido');
+  let cliente = null; // cliente já cadastrado, escolhido na lista
+  const status = el.querySelector('#cliente-status');
+  const sugestoes = el.querySelector('#sugestoes');
+
+  // Digitou nome ou telefone: mostra quem já está cadastrado
+  const procurar = (texto) => {
+    const termo = semAcento(texto.trim());
+    const digitos = texto.replace(/\D/g, '');
+    const achados = termo.length < 2 ? [] : clientes.filter((c) => semAcento(c.nome).includes(termo)
+      || (digitos.length >= 3 && String(c.telefone).replace(/\D/g, '').includes(digitos))).slice(0, 5);
+    sugestoes.innerHTML = achados.map((c) => `<button type="button" class="opcao" data-cliente="${esc(c.id)}"><span><span class="nome">${esc(c.nome)}</span><br><span class="det">${esc(telefoneTexto(c.telefone))}</span></span></button>`).join('');
+    sugestoes.querySelectorAll('[data-cliente]').forEach((b) => b.addEventListener('click', () => {
+      cliente = clientes.find((c) => c.id === b.dataset.cliente);
+      f.nome.value = cliente.nome;
+      f.telefone.value = telefoneTexto(cliente.telefone);
+      sugestoes.innerHTML = '';
+      status.textContent = 'Cliente já cadastrado.';
+    }));
+  };
+  for (const campo of [f.nome, f.telefone]) {
+    campo.addEventListener('input', () => {
+      cliente = null;
+      status.textContent = 'Cliente novo: o site cadastra ao salvar.';
+      procurar(campo.value);
+    });
+  }
+
+  const marcados = () => servicos.filter((s) => f.querySelector(`[data-servico="${s.id}"]`).checked).map((s) => ({
+    servicoId: s.id,
+    nome: s.nome,
+    quantidade: Math.max(1, Math.min(99, Math.round(Number(f.querySelector(`[data-qtd="${s.id}"]`).value) || 1))),
+    precoCartao: s.precoCartao,
+    precoDinheiro: s.precoDinheiro,
+  }));
+  const atualizar = () => {
+    f.querySelectorAll('[data-servico]').forEach((c) => { f.querySelector(`[data-qtd="${c.dataset.servico}"]`).disabled = !c.checked; });
+    const t = calcular(marcados());
+    el.querySelector('#total-cartao').textContent = reais(t.totalCartao);
+    el.querySelector('#total-dinheiro').textContent = reais(t.totalDinheiro);
+  };
+  f.querySelectorAll('[data-servico], [data-qtd]').forEach((c) => c.addEventListener('input', atualizar));
+
+  enviar(f, async () => {
+    const nome = f.nome.value.trim();
+    const telefone = formatarTelefone(f.telefone.value) ?? f.telefone.value.trim();
+    const itens = marcados();
+    if (!nome) throw erroTela('Coloque o nome do cliente.');
+    if (!itens.length) throw erroTela('Marque pelo menos um serviço.');
+    const clienteId = cliente?.id ?? await dados.salvarClienteAfiacao({ nome, telefone });
+    const id = await dados.criarPedidoAfiacao({
+      clienteId, clienteNome: nome, clienteTelefone: telefone, data: diaISO(new Date()), itens, ...calcular(itens),
+    });
+    ir(`#/painel/afiacoes/pedido/${id}/imprimir`);
+  });
+}
+
+// ---------- um pedido: a folha na tela, imprimir de novo e a situação ----------
+
+async function telaPedido(id, imprimirAgora) {
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${topo('')}
+      <div id="pedido"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const el = app.querySelector('#pedido');
+  let pedido;
+  let servicos;
+  try {
+    [pedido, servicos] = await Promise.all([dados.getPedidoAfiacao(id), dados.listarServicosAfiacao()]);
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar o pedido.</p>';
+    return;
+  }
+  if (!pedido) {
+    el.innerHTML = '<p class="vazio">Pedido não encontrado.</p>';
+    return;
+  }
+  const desenhar = () => {
+    el.innerHTML = `
+      <div class="chips af-status" role="radiogroup" aria-label="Situação do pedido">
+        ${Object.entries(STATUS).map(([k, t]) => `<button type="button" role="radio" class="chip ${pedido.status === k ? 'selecionada' : ''}" aria-checked="${pedido.status === k}" data-status="${k}">${t}</button>`).join('')}
+      </div>
+      <button type="button" class="btn grande" id="imprimir">Imprimir</button>
+      <div class="folha-tela">${htmlDaFolha(servicos, pedido)}</div>
+      <div class="links"><a href="#/painel/afiacoes">Voltar aos pedidos</a></div>`;
+    el.querySelector('#imprimir').addEventListener('click', () => imprimir(servicos, pedido));
+    el.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
+      await dados.mudarStatusPedidoAfiacao(pedido.id, b.dataset.status);
+      pedido.status = b.dataset.status;
+      desenhar();
+    }));
+  };
+  desenhar();
+  if (imprimirAgora) {
+    history.replaceState(null, '', `#/painel/afiacoes/pedido/${id}`); // voltar para a tela não imprime de novo
+    imprimir(servicos, pedido);
+  }
+}
+
+// ---------- clientes ----------
+
+async function telaClientesAfiacao() {
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${pegarAviso()}
+      ${topo('/clientes')}
+      <form class="cartao-form" id="form-cliente">
+        <h2 id="titulo-cliente">Novo cliente</h2>
+        <input type="hidden" name="id">
+        <label>Nome <input name="nome" required maxlength="60"></label>
+        <label>Telefone <input name="telefone" inputmode="tel" maxlength="20" placeholder="(35) 99999-9999"></label>
+        <p class="erro" hidden></p>
+        <div class="acoes"><button type="button" class="btn contorno" id="limpar" hidden>Cancelar</button><button class="btn">Salvar</button></div>
+      </form>
+      <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente"></div>
+      <div id="lista"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const f = app.querySelector('#form-cliente');
+  const el = app.querySelector('#lista');
+  let clientes;
+  try {
+    clientes = await dados.listarClientesAfiacao();
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar os clientes.</p>';
+    return;
+  }
+  const editar = (c) => {
+    f.id.value = c?.id ?? '';
+    f.nome.value = c?.nome ?? '';
+    f.telefone.value = c ? telefoneTexto(c.telefone) : '';
+    app.querySelector('#titulo-cliente').textContent = c ? 'Editar cliente' : 'Novo cliente';
+    app.querySelector('#limpar').hidden = !c;
+    if (c) f.scrollIntoView({ behavior: 'smooth' });
+  };
+  app.querySelector('#limpar').addEventListener('click', () => editar(null));
+  const busca = app.querySelector('#busca');
+  const desenhar = () => {
+    const termo = semAcento(busca.value.trim());
+    const digitos = busca.value.replace(/\D/g, '');
+    const achados = clientes.filter((c) => !termo || semAcento(c.nome).includes(termo)
+      || (digitos.length >= 3 && String(c.telefone).replace(/\D/g, '').includes(digitos)));
+    el.innerHTML = achados.length ? `
+      <ul class="lista-clientes">${achados.slice(0, 200).map((c) => `
+        <li><button type="button" class="cliente-linha" data-editar="${esc(c.id)}">
+          <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>
+        </button></li>`).join('')}</ul>`
+      : `<p class="vazio">${clientes.length ? 'Nenhum cliente com esse nome.' : 'Nenhum cliente ainda. Quem faz pedido entra aqui sozinho.'}</p>`;
+    el.querySelectorAll('[data-editar]').forEach((b) => b.addEventListener('click', () => editar(clientes.find((c) => c.id === b.dataset.editar))));
+  };
+  busca.addEventListener('input', desenhar);
+  desenhar();
+  enviar(f, async () => {
+    const nome = f.nome.value.trim();
+    if (!nome) throw erroTela('Coloque o nome do cliente.');
+    await dados.salvarClienteAfiacao({ id: f.id.value || null, nome, telefone: formatarTelefone(f.telefone.value) ?? f.telefone.value.trim() });
+    avisar(f.id.value ? 'Cliente atualizado.' : 'Cliente cadastrado.');
+    telaClientesAfiacao();
+  });
+}
+
+// ---------- serviços e preços ----------
+
+async function telaServicosAfiacao() {
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${pegarAviso()}
+      ${topo('/servicos')}
+      <p class="sub">Preço de uma unidade. A ordem daqui é a ordem da folha. Serviço desativado sai da folha, e os pedidos antigos continuam certos.</p>
+      <div id="lista"><p class="carregando">Carregando…</p></div>
+      <form class="cartao-form" id="form-servico">
+        <h2 id="titulo-servico">Novo serviço</h2>
+        <input type="hidden" name="id">
+        <label>Nome <input name="nome" required maxlength="40"></label>
+        <label>Preço no Pix ou cartão (R$) <input name="precoCartao" inputmode="decimal" required placeholder="0,00"></label>
+        <label>Preço no dinheiro (R$) <input name="precoDinheiro" inputmode="decimal" required placeholder="0,00"></label>
+        <label class="linha-check"><input type="checkbox" name="ativo" checked> Aparece na folha</label>
+        <p class="erro" hidden></p>
+        <div class="acoes"><button type="button" class="btn contorno" id="limpar" hidden>Cancelar</button><button class="btn">Salvar</button></div>
+      </form>
+    </div>`;
+  const f = app.querySelector('#form-servico');
+  const el = app.querySelector('#lista');
+  let servicos;
+  try {
+    servicos = await dados.listarServicosAfiacao({ todos: true });
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar os serviços.</p>';
+    return;
+  }
+  const valorCampo = (v) => v.toFixed(2).replace('.', ',');
+  const editar = (s) => {
+    f.id.value = s?.id ?? '';
+    f.nome.value = s?.nome ?? '';
+    f.precoCartao.value = s ? valorCampo(s.precoCartao) : '';
+    f.precoDinheiro.value = s ? valorCampo(s.precoDinheiro) : '';
+    f.ativo.checked = s?.ativo ?? true;
+    app.querySelector('#titulo-servico').textContent = s ? 'Editar serviço' : 'Novo serviço';
+    app.querySelector('#limpar').hidden = !s;
+    if (s) f.scrollIntoView({ behavior: 'smooth' });
+  };
+  app.querySelector('#limpar').addEventListener('click', () => editar(null));
+  el.innerHTML = `
+    <ul class="af-lista-servicos">${servicos.map((s, n) => `
+      <li class="${s.ativo ? '' : 'desativado'}">
+        <button type="button" class="af-editar" data-editar="${esc(s.id)}">
+          <strong>${esc(s.nome)}</strong>
+          <span class="det">${s.ativo ? `${reais(s.precoCartao)} Pix/cartão · ${reais(s.precoDinheiro)} dinheiro` : 'Fora da folha'}</span>
+        </button>
+        <button type="button" class="btn-mini" data-mover="${n}" data-para="-1" aria-label="Subir ${esc(s.nome)}" ${n === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" class="btn-mini" data-mover="${n}" data-para="1" aria-label="Descer ${esc(s.nome)}" ${n === servicos.length - 1 ? 'disabled' : ''}>↓</button>
+      </li>`).join('')}</ul>`;
+  el.querySelectorAll('[data-editar]').forEach((b) => b.addEventListener('click', () => editar(servicos.find((s) => s.id === b.dataset.editar))));
+  // Mudar a ordem: troca a posição com o vizinho e grava as duas
+  el.querySelectorAll('[data-mover]').forEach((b) => b.addEventListener('click', async () => {
+    const a = servicos[Number(b.dataset.mover)];
+    const c = servicos[Number(b.dataset.mover) + Number(b.dataset.para)];
+    el.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    await Promise.all([
+      dados.salvarServicoAfiacao({ id: a.id, ordem: c.ordem }),
+      dados.salvarServicoAfiacao({ id: c.id, ordem: a.ordem }),
+    ]);
+    telaServicosAfiacao();
+  }));
+  enviar(f, async () => {
+    const precoCartao = lerValor(f.precoCartao.value);
+    const precoDinheiro = lerValor(f.precoDinheiro.value);
+    if (![precoCartao, precoDinheiro].every((v) => Number.isFinite(v) && v >= 0)) throw erroTela('Preço inválido. Use números, como 14 ou 14,00.');
+    const campos = { nome: f.nome.value.trim(), precoCartao, precoDinheiro, ativo: f.ativo.checked };
+    if (f.id.value) await dados.salvarServicoAfiacao({ id: f.id.value, ...campos });
+    else await dados.salvarServicoAfiacao({ ...campos, ordem: Math.max(-1, ...servicos.map((s) => s.ordem)) + 1 });
+    avisar('Serviço salvo.');
+    telaServicosAfiacao();
+  });
+}

@@ -130,6 +130,21 @@ service cloud.firestore {
         && parametrosOk(request.resource.data.get('parametros', {}));
     }
 
+    // Gênesis Afiações: só o dono lê e grava. Nada se apaga pelo site
+    // (serviço sai da folha sendo desativado; cliente se apaga pelo console, se pedir).
+    match /afiacaoClientes/{id} {
+      allow read, create, update: if ehDono();
+      allow delete: if false;
+    }
+    match /afiacaoServicos/{id} {
+      allow read, create, update: if ehDono();
+      allow delete: if false;
+    }
+    match /afiacaoPedidos/{id} {
+      allow read, create, update: if ehDono();
+      allow delete: if false;
+    }
+
     match /bloqueios/{id} {
       allow read: if logado();
       allow write: if ehDono();

@@ -12,6 +12,7 @@ import * as clientesPainel from './painel-clientes.js';
 import * as caixaPainel from './painel-caixa.js';
 import * as vendaPainel from './painel-venda.js';
 import * as maisPainel from './painel-mais.js';
+import * as afiacoes from './painel-afiacoes.js';
 import * as dados from './dados.js';
 import { iniciarAtualizacao } from './atualizacao.js';
 
@@ -56,6 +57,8 @@ const DO_DONO = {
   '#/painel/aniversariantes': maisPainel.telaAniversariantes,
   '#/painel/divulgacao': maisPainel.telaDivulgacao,
   '#/painel/links': maisPainel.telaLinks,
+  '#/painel/afiacoes': afiacoes.telaAfiacoes,
+  '#/painel/afiacoes/': afiacoes.telaAfiacoes,
   '#/painel/servicos': painel.telaServicos,
   '#/painel/horarios': painel.telaHorarios,
   '#/painel/bloquear': painel.telaBloquear,

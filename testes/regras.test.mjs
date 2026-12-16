@@ -396,3 +396,22 @@ test('com prazo de 1h para cancelar, cliente cancela 5h antes', async () => {
   await comParametros({ cancelarAteMin: 60 });
   await assertSucceeds(loteCancelar(ana(), ag, 'cliente').commit());
 });
+
+// ---------- Gênesis Afiações: só o dono ----------
+
+test('cliente e visitante não leem nem gravam nada das afiações', async () => {
+  for (const col of ['afiacaoClientes', 'afiacaoServicos', 'afiacaoPedidos']) {
+    await assertFails(getDocs(collection(ana(), col)));
+    await assertFails(addDoc(collection(ana(), col), { nome: 'x' }));
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), col)));
+  }
+});
+
+test('dono grava as afiações, mas ninguém apaga', async () => {
+  const db = dono();
+  for (const col of ['afiacaoClientes', 'afiacaoServicos', 'afiacaoPedidos']) {
+    const ref = await assertSucceeds(addDoc(collection(db, col), { nome: 'x' }));
+    await assertSucceeds(updateDoc(ref, { nome: 'y' }));
+    await assertFails(deleteDoc(ref));
+  }
+});

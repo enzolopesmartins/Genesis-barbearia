@@ -48,3 +48,21 @@ export const PARAMETROS = {
 // O Brasil não usa horário de verão: São Paulo é sempre UTC-3.
 export const FUSO = 'America/Sao_Paulo';
 export const FUSO_OFFSET = '-03:00';
+
+// Gênesis Afiações (Mais > Afiações): rodapé fixo da folha impressa que vai no saquinho com o alicate.
+// A logo é opcional: salve em public/afiacoes-logo.png (preto e branco) que ela aparece na folha.
+export const AFIACOES = {
+  whatsapp: '(35) 99729-0795',
+  endereco: ['Rua Fernando Avelino', 'Andrade, 460 - Vila Mosconi', 'Andradas - MG'],
+  logo: '/afiacoes-logo.png',
+  cuidados: [
+    'Evite quedas',
+    'Use sempre proteção na ponta',
+    'Corte apenas cutículas',
+    'Guarde sempre com a mola acionada',
+    'Lubrifique o eixo esporadicamente',
+    'Esterilize sempre após o uso',
+    'Não aqueça em excesso<br>- Autoclave aquecer 121° C por 30 min.<br>- Estufa aquecer 170° C por 60 min.',
+    'Guarde limpo, seco e datado da esterilização.',
+  ],
+};

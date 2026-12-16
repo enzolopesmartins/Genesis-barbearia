@@ -1843,3 +1843,72 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .botao-google:hover { background: #f6f6f8; }
 .botao-google:disabled { opacity: .6; cursor: wait; }
 .aviso-telefone { background: #fff6e0; border: 1px solid #f0d58a; border-radius: 10px; padding: 10px 12px; }
+
+/* ---------- Gênesis Afiações ---------- */
+.abas-resumo.tres { grid-template-columns: repeat(3, 1fr); }
+.abas-resumo a { padding: 10px; border-radius: calc(var(--raio) - 4px); color: var(--suave); font-weight: 600; text-align: center; text-decoration: none; }
+.abas-resumo a.atual { background: var(--destaque); color: var(--destaque-texto); }
+#afiacoes > .btn.grande { width: 100%; margin-bottom: 12px; }
+.af-sugestoes { display: grid; gap: 6px; }
+.af-sugestoes:empty { display: none; }
+.af-servicos, .af-lista-servicos { list-style: none; margin: 0; padding: 0; background: var(--cartao); border-radius: 10px; box-shadow: var(--sombra); }
+.af-servicos li, .af-lista-servicos li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #eeeeee; }
+.af-servicos li:last-child, .af-lista-servicos li:last-child { border-bottom: 0; }
+.af-marca { flex: 1; display: flex; align-items: center; gap: 12px; margin: 0; cursor: pointer; }
+.af-marca input { width: 22px; height: 22px; flex: none; accent-color: var(--destaque); }
+.af-marca .det, .af-editar .det { display: block; font-size: .82rem; color: var(--suave); }
+.af-qtd { width: 64px; text-align: center; }
+.af-qtd:disabled { opacity: .35; }
+.af-totais { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 4px; }
+.af-totais strong { font-size: 1.4rem !important; }
+.af-editar { flex: 1; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.af-lista-servicos li.desativado strong { color: var(--suave); text-decoration: line-through; }
+.af-status { margin-bottom: 12px; }
+.etiqueta.af-recebido { background: var(--azul-claro); color: #0f4c8a; }
+.etiqueta.af-pronto { background: #fff1cc; color: var(--ouro-escuro); }
+.etiqueta.af-entregue { background: rgba(24, 128, 56, .1); color: var(--ok); }
+.folha-tela { display: flex; justify-content: center; margin: 14px 0; padding: 12px 0; background: var(--fundo-2); border-radius: 10px; overflow-x: auto; }
+
+/* A folha: mesmo desenho da de papel (preto puro, que a térmica imprime bem) */
+.folha { width: 72mm; box-sizing: border-box; padding: 3mm 3mm 2mm; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.25; }
+.folha p { margin: 0; }
+.folha h1 { margin: 0 0 2.5mm; font-family: Arial, Helvetica, sans-serif; font-size: 17pt; font-weight: 900; letter-spacing: .02em; text-align: center; color: #000; }
+.folha h2 { margin: 3mm 0 1.5mm; font-family: Arial, Helvetica, sans-serif; font-size: 12.5pt; font-weight: 900; text-align: center; color: #000; }
+.fl-campo { display: flex; gap: 1.5mm; margin-bottom: 1.5mm !important; font-size: 11pt; }
+.fl-campo span { flex: 1; border-bottom: 1px dotted #000; font-family: 'Segoe Print', 'Comic Sans MS', cursive; font-size: 11pt; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fl-servicos { margin-top: 2mm; }
+.fl-linha { display: flex; align-items: flex-end; gap: 1.5mm; margin: 0 0 1.6mm; font-size: 8.6pt; }
+.fl-caixa { width: 4.6mm; height: 4.6mm; flex: none; border: 1px solid #000; text-align: center; line-height: 4.6mm; font-size: 9pt; font-weight: 700; }
+.fl-nome { white-space: nowrap; }
+.fl-pontos { flex: 1; min-width: 2mm; border-bottom: 1px dotted #000; margin-bottom: .8mm; }
+.fl-valor { white-space: nowrap; }
+.fl-valor i { display: inline-block; width: 9mm; border-bottom: 1px solid #000; }
+.fl-linha.marcada .fl-valor { font-weight: 700; border-bottom: 1px solid #000; }
+.fl-total { text-align: right; font-weight: 900; font-size: 10pt; }
+.fl-pagar { display: flex; justify-content: space-between; align-items: flex-end; gap: 2mm; margin-top: 1mm; font-size: 10pt; }
+.fl-pagar > div { display: grid; gap: 1mm; text-align: right; }
+.fl-pagar span { display: inline-block; min-width: 20mm; border-bottom: 1px solid #000; text-align: center; font-family: 'Segoe Print', 'Comic Sans MS', cursive; }
+.fl-data span { min-width: 18mm; }
+.fl-cuidados { display: flex; align-items: center; gap: 2mm; }
+.fl-cuidados ul { flex: 1; margin: 0; padding-left: 3.5mm; font-size: 7.8pt; line-height: 1.22; }
+.fl-logo { width: 20mm; height: 20mm; object-fit: contain; filter: grayscale(1) contrast(1.4); }
+.fl-rodape { display: flex; align-items: center; justify-content: space-between; gap: 2mm; margin-top: 2mm; }
+.fl-rodape strong { display: flex; align-items: center; gap: 1mm; font-size: 12pt; font-weight: 900; white-space: nowrap; }
+.fl-rodape > span { display: flex; align-items: center; gap: 1mm; font-size: 7.6pt; text-align: center; }
+.fl-rodape .icone { width: 5mm; height: 5mm; flex: none; stroke-width: 2.4; }
+
+#area-impressao { display: none; }
+@media print {
+  body.imprimindo-folha > *:not(#area-impressao) { display: none !important; }
+  body.imprimindo-folha { background: #fff; margin: 0; padding: 0; }
+  body.imprimindo-folha #area-impressao { display: block; }
+  .folha { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+/* Ajustes finos da folha: Data na linha do Pix/Cartão, valores ao lado do texto e rodapé numa linha */
+.fl-pagar { align-items: flex-start; }
+.fl-pagar > div p, .fl-data { display: flex; align-items: flex-end; gap: 1mm; white-space: nowrap; }
+.fl-pagar > div p { justify-content: flex-end; }
+.fl-pagar span { min-width: 17mm; }
+.fl-rodape strong { font-size: 10pt; }
+.fl-rodape > span { flex: 1; justify-content: flex-end; min-width: 0; font-size: 6.6pt; }
+.fl-rodape > span > span { min-width: 0; }

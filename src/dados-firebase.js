@@ -596,3 +596,65 @@ export async function dadosResumo(inicio, fim) {
   ]);
   return { comandas, agendamentos: ags.docs.map(comDatas) };
 }
+
+// ---------- Gênesis Afiações (Mais > Afiações) ----------
+// Clientes, serviços e pedidos próprios, separados dos da barbearia. Só o dono lê e grava.
+
+// Serviços da folha de papel de hoje; criados uma vez, quando a coleção ainda está vazia
+const SERVICOS_AFIACAO_INICIAIS = [
+  ['Afiação alicate cutícula', 14, 12], ['Afiação de lâmina', 0, 0], ['Mola', 0, 0],
+  ['Alicate novo afiado', 0, 0], ['Tesoura', 0, 0], ['Faca', 0, 0], ['Espátula', 0, 0],
+];
+
+export async function listarServicosAfiacao({ todos = false } = {}) {
+  let snap = await getDocs(collection(db, 'afiacaoServicos'));
+  if (snap.empty) {
+    const lote = writeBatch(db);
+    SERVICOS_AFIACAO_INICIAIS.forEach(([nome, precoCartao, precoDinheiro], ordem) => {
+      lote.set(doc(collection(db, 'afiacaoServicos')), { nome, precoCartao, precoDinheiro, ordem, ativo: true });
+    });
+    await lote.commit();
+    snap = await getDocs(collection(db, 'afiacaoServicos'));
+  }
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((s) => todos || s.ativo)
+    .sort((a, b) => a.ordem - b.ordem);
+}
+
+export async function salvarServicoAfiacao({ id, ...campos }) {
+  if (id) await updateDoc(doc(db, 'afiacaoServicos', id), campos);
+  else await addDoc(collection(db, 'afiacaoServicos'), { ativo: true, ...campos });
+}
+
+export async function listarClientesAfiacao() {
+  const snap = await getDocs(collection(db, 'afiacaoClientes'));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
+export async function salvarClienteAfiacao({ id, nome, telefone }) {
+  if (id) {
+    await updateDoc(doc(db, 'afiacaoClientes', id), { nome, telefone });
+    return id;
+  }
+  return (await addDoc(collection(db, 'afiacaoClientes'), { nome, telefone, criadoEm: Timestamp.now() })).id;
+}
+
+const pedidoComData = (d) => ({ id: d.id, ...d.data(), criadoEm: d.data().criadoEm.toDate() });
+
+export async function listarPedidosAfiacao() {
+  const snap = await getDocs(query(collection(db, 'afiacaoPedidos'), orderBy('criadoEm', 'desc')));
+  return snap.docs.map(pedidoComData);
+}
+
+export async function getPedidoAfiacao(id) {
+  const snap = await getDoc(doc(db, 'afiacaoPedidos', id));
+  return snap.exists() ? pedidoComData(snap) : null;
+}
+
+export async function criarPedidoAfiacao(pedido) {
+  return (await addDoc(collection(db, 'afiacaoPedidos'), { ...pedido, status: 'recebido', criadoEm: Timestamp.now() })).id;
+}
+
+export async function mudarStatusPedidoAfiacao(id, status) {
+  await updateDoc(doc(db, 'afiacaoPedidos', id), { status });
+}
