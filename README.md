@@ -40,7 +40,8 @@ Ela troca a folha escrita à mão por uma folha impressa.
   começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
   sem apagar.
 - **Clientes:** nome e telefone de quem traz para afiar (separados dos clientes da barbearia).
-- **Folha impressa:** 72 mm de largura, preto no branco, para bobina térmica de 80 mm. Igual à
+- **Folha impressa:** 72 × 100 mm, sempre uma página (com muitos serviços a letra diminui), preto no
+  branco, para bobina térmica de 80 mm. Igual à
   folha de papel: dados do cliente, serviços, valores, cuidados com o alicate, símbolo
   (`public/afiacoes-logo.png`), WhatsApp e endereço. Os textos fixos ficam em `AFIACOES` no
   `src/config.js`.

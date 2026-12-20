@@ -54,8 +54,8 @@ export const FUSO_OFFSET = '-03:00';
 export const AFIACOES = {
   whatsapp: '(35) 99729-0795',
   endereco: ['Rua Fernando Avelino', 'Andrade, 460 - Vila Mosconi', 'Andradas - MG'],
-  // ?v=2: antes de existir, esse endereço devolvia a página (guardada 1h no celular); a versão força baixar a imagem
-  logo: '/afiacoes-logo.png?v=2',
+  // Trocou a imagem? Aumente o ?v=, senão o celular mostra a antiga por até 1 hora
+  logo: '/afiacoes-logo.png?v=3',
   cuidados: [
     'Evite quedas',
     'Use sempre proteção na ponta',

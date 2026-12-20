@@ -78,7 +78,15 @@ export function htmlDaFolha(servicos, pedido) {
     </div>`;
 }
 
-// Imprime só a folha, na largura da bobina térmica de 80 mm
+// A folha tem sempre 72 x 100 mm: se o pedido tem muitos serviços, a letra diminui até caber
+function ajustarFolha(folha) {
+  for (let pt = 8.5; pt >= 4; pt -= 0.25) {
+    folha.style.fontSize = `${pt}pt`;
+    if (folha.scrollHeight <= folha.clientHeight) return;
+  }
+}
+
+// Imprime só a folha, numa página de 72 x 100 mm
 export function imprimir(servicos, pedido) {
   let area = document.getElementById('area-impressao');
   if (!area) {
@@ -87,9 +95,10 @@ export function imprimir(servicos, pedido) {
     document.body.append(area);
   }
   area.innerHTML = htmlDaFolha(servicos, pedido);
+  ajustarFolha(area.querySelector('.folha'));
   // O tamanho do papel vale só para esta impressão (o QR code da Divulgação usa folha comum)
   const pagina = document.createElement('style');
-  pagina.textContent = '@page { size: 80mm auto; margin: 0; }';
+  pagina.textContent = '@page { size: 72mm 100mm; margin: 0; }';
   document.head.append(pagina);
   document.body.classList.add('imprimindo-folha');
   const img = area.querySelector('img');
@@ -276,6 +285,7 @@ async function telaPedido(id, imprimirAgora) {
       <div class="folha-tela">${htmlDaFolha(servicos, pedido)}</div>
       <button type="button" class="btn perigo" id="excluir">Excluir pedido</button>
       <div class="links"><a href="#/painel/afiacoes">Voltar aos pedidos</a></div>`;
+    ajustarFolha(el.querySelector('.folha'));
     el.querySelector('#imprimir').addEventListener('click', () => imprimir(servicos, pedido));
     el.querySelector('#excluir').addEventListener('click', async (ev) => {
       if (!confirm(`Excluir o pedido de ${pedido.clienteNome || 'cliente'}? Não dá para desfazer.`)) return;
