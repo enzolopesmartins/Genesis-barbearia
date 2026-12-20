@@ -51,22 +51,12 @@ pode ser excluído (botão "Excluir pedido", com confirmação). O pedido guarda
 
 ### Imprimir
 
-**Como está hoje:** o botão Imprimir abre a tela de impressão do aparelho com a folha pronta.
-Na impressora térmica, use escala 100% e desligue "Cabeçalhos e rodapés".
-
-**Próximo passo (impressora chega na sexta, 18/12/2026):**
-- Impressora térmica Leopardo de 80 mm, com bobina térmica 80 mm (ex.: 80 × 40). O celular do
-  dono é Android.
-- Quando chegar:
-  1. Fazer a folha de teste da impressora e tirar foto dela e da etiqueta de baixo (modelo e
-     tipo de Bluetooth).
-  2. Imprimir um pedido pelo site e tirar foto da folha que saiu.
-  3. Acertar o tamanho das letras pela foto.
-  4. Fazer o botão "Imprimir direto", com um toque e sem a tela de impressão:
-     - Se o Bluetooth for **BLE**: Web Bluetooth no Chrome do Android. Na primeira vez escolhe a
-       impressora, depois imprime direto.
-     - Se for só **Bluetooth clássico**: o app gratuito RawBT recebe a folha e imprime.
-- O iPhone não serve para imprimir direto pelo site (o Safari não tem Web Bluetooth).
+- **Android:** o botão Imprimir manda a folha direto para a impressora pelo app **RawBT**
+  (`src/impressora.js` transforma a folha em imagem nos comandos da impressora). Uma vez só:
+  parear a impressora no Bluetooth, instalar o RawBT, escolher a impressora nele (80 mm) e fazer
+  o teste de impressão do app.
+- **"Imprimir de outro jeito"** (Android) e o botão Imprimir no computador abrem a tela de
+  impressão normal: escala 100%, papel 72 × 100 mm, sem "Cabeçalhos e rodapés".
 
 ## Rodar no computador
 
@@ -129,6 +119,7 @@ Regras do banco: `npx firebase deploy --only firestore`.
 | `src/painel-marcar.js` | Dono marca horário (cliente da lista ou novo, fora do expediente, cliente fixo) |
 | `src/painel-clientes.js` | Lista de clientes com busca e ficha do cliente (histórico, WhatsApp) |
 | `src/painel-caixa.js` | Receber (comanda), caixa do dia, produtos e estoque, resumo e menu Mais |
+| `src/impressora.js` | Impressão direta na térmica pelo app RawBT (Android) |
 | `src/painel-afiacoes.js` | Gênesis Afiações: pedidos, clientes, serviços e folha impressa |
 | `src/painel-comum.js` | Abas do painel, textos de data e mensagens prontas de WhatsApp |
 | `src/seletor.js` | Escolha de dia e horário (usado no agendar e no remarcar) |

@@ -7,6 +7,7 @@ import {
 } from './ui.js';
 import { abas, cabecaVoltar, semAcento } from './painel-comum.js';
 import { lerValor } from './painel-caixa.js';
+import { temImpressaoDireta, linkRawBT } from './impressora.js';
 import * as dados from './dados.js';
 
 const arred = (n) => Math.round(n * 100) / 100;
@@ -86,8 +87,8 @@ function ajustarFolha(folha) {
   }
 }
 
-// Imprime só a folha, numa página de 72 x 100 mm
-export function imprimir(servicos, pedido) {
+// Monta a folha fora da tela, pronta para imprimir
+function prepararFolha(servicos, pedido) {
   let area = document.getElementById('area-impressao');
   if (!area) {
     area = document.createElement('div');
@@ -95,13 +96,31 @@ export function imprimir(servicos, pedido) {
     document.body.append(area);
   }
   area.innerHTML = htmlDaFolha(servicos, pedido);
-  ajustarFolha(area.querySelector('.folha'));
+  const folha = area.querySelector('.folha');
+  ajustarFolha(folha);
+  return folha;
+}
+
+// No Android manda direto para a impressora pelo RawBT; no resto, abre a tela de impressão
+export async function imprimir(servicos, pedido) {
+  if (!temImpressaoDireta()) { imprimirPelaTela(servicos, pedido); return; }
+  try {
+    location.href = await linkRawBT(prepararFolha(servicos, pedido));
+  } catch (e) {
+    console.error(e);
+    imprimirPelaTela(servicos, pedido);
+  }
+}
+
+// Imprime só a folha, numa página de 72 x 100 mm
+function imprimirPelaTela(servicos, pedido) {
+  const folha = prepararFolha(servicos, pedido);
   // O tamanho do papel vale só para esta impressão (o QR code da Divulgação usa folha comum)
   const pagina = document.createElement('style');
   pagina.textContent = '@page { size: 72mm 100mm; margin: 0; }';
   document.head.append(pagina);
   document.body.classList.add('imprimindo-folha');
-  const img = area.querySelector('img');
+  const img = folha.querySelector('img');
   const pronto = img && !img.complete ? new Promise((r) => { img.onload = r; img.onerror = r; }) : Promise.resolve();
   pronto.then(() => {
     print();
@@ -282,11 +301,13 @@ async function telaPedido(id, imprimirAgora) {
         ${Object.entries(STATUS).map(([k, t]) => `<button type="button" role="radio" class="chip ${pedido.status === k ? 'selecionada' : ''}" aria-checked="${pedido.status === k}" data-status="${k}">${t}</button>`).join('')}
       </div>
       <button type="button" class="btn grande" id="imprimir">Imprimir</button>
+      ${temImpressaoDireta() ? '<button type="button" class="btn contorno" id="imprimir-tela">Imprimir de outro jeito</button>' : ''}
       <div class="folha-tela">${htmlDaFolha(servicos, pedido)}</div>
       <button type="button" class="btn perigo" id="excluir">Excluir pedido</button>
       <div class="links"><a href="#/painel/afiacoes">Voltar aos pedidos</a></div>`;
     ajustarFolha(el.querySelector('.folha'));
     el.querySelector('#imprimir').addEventListener('click', () => imprimir(servicos, pedido));
+    el.querySelector('#imprimir-tela')?.addEventListener('click', () => imprimirPelaTela(servicos, pedido));
     el.querySelector('#excluir').addEventListener('click', async (ev) => {
       if (!confirm(`Excluir o pedido de ${pedido.clienteNome || 'cliente'}? Não dá para desfazer.`)) return;
       ev.currentTarget.disabled = true;
