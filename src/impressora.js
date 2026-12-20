@@ -2,6 +2,9 @@
 // preto e branco, nos comandos da impressora (ESC/POS), e o RawBT repassa pelo Bluetooth.
 const PONTOS_MM = 8; // 203 dpi
 const FAIXA = 128; // linhas por comando: impressora barata engasga com a imagem inteira de uma vez
+// Papel em branco no fim, dentro da imagem: o fim da folha precisa passar do cortador, e nem toda
+// impressora obedece ao comando de avançar
+const SOBRA = 20 * PONTOS_MM;
 
 export const temImpressaoDireta = () => /Android/i.test(navigator.userAgent);
 
@@ -46,17 +49,18 @@ async function desenhar(folha) {
   return c.getImageData(0, 0, largura, altura);
 }
 
-// Imagem → comandos: ESC @ (zera), GS v 0 por faixa (1 bit por ponto) e avanço para destacar
+// Imagem → comandos: ESC @ (zera), GS v 0 por faixa (1 bit por ponto), a sobra em branco e avanço
 export function paraEscPos({ data, width, height }) {
   const porLinha = Math.ceil(width / 8);
   const bytes = [0x1b, 0x40];
-  for (let topo = 0; topo < height; topo += FAIXA) {
-    const linhas = Math.min(FAIXA, height - topo);
+  const total = height + SOBRA;
+  for (let topo = 0; topo < total; topo += FAIXA) {
+    const linhas = Math.min(FAIXA, total - topo);
     bytes.push(0x1d, 0x76, 0x30, 0, porLinha & 255, porLinha >> 8, linhas & 255, linhas >> 8);
     for (let y = topo; y < topo + linhas; y++) {
       for (let b = 0; b < porLinha; b++) {
         let byte = 0;
-        for (let x = b * 8; x < Math.min(b * 8 + 8, width); x++) {
+        for (let x = b * 8; y < height && x < Math.min(b * 8 + 8, width); x++) {
           const i = (y * width + x) * 4;
           if ((data[i] + data[i + 1] + data[i + 2]) / 3 < 160) byte |= 128 >> (x % 8);
         }
