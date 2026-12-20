@@ -4,7 +4,7 @@ const PONTOS_MM = 8; // 203 dpi
 const FAIXA = 128; // linhas por comando: impressora barata engasga com a imagem inteira de uma vez
 // Papel em branco no fim, dentro da imagem: o fim da folha precisa passar do cortador, e nem toda
 // impressora obedece ao comando de avançar
-const SOBRA = 20 * PONTOS_MM;
+const SOBRA = 10 * PONTOS_MM;
 
 export const temImpressaoDireta = () => /Android/i.test(navigator.userAgent);
 

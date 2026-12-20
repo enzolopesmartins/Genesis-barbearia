@@ -1871,7 +1871,7 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 
 /* A folha: 72 x 100 mm, sempre uma página. Uma fonte só e três tamanhos (título, subtítulo e texto).
    Tudo em em: ajustarFolha() diminui só o font-size daqui quando há muitos serviços. */
-.folha { width: 72mm; height: 100mm; flex: none; box-sizing: border-box; padding: 1.5mm 2mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: .7mm; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.12; }
+.folha { width: 72mm; height: 100mm; flex: none; box-sizing: border-box; padding: .8mm 2mm 1.5mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: .7mm; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.12; }
 .folha p { margin: 0; }
 .folha h1, .folha h2 { margin: 0; font-family: inherit; font-weight: 700; line-height: 1.1; letter-spacing: 0; text-align: center; color: #000; }
 .folha h1 { font-size: 1.65em; }
