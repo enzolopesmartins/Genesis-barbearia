@@ -39,7 +39,9 @@ Ela troca a folha escrita à mão por uma folha impressa.
   imprimir com o pedido pendente. Novo pedido tem cliente, serviços com quantidade, total no
   Pix/cartão e total no dinheiro.
 - **Relatórios:** por mês, quantos pedidos foram pagos no Pix/cartão e no dinheiro, quanto deu cada
-  um e o total de vendas. Conta só os finalizados, pelo dia em que foram pagos.
+  um e o total de vendas. Conta só os finalizados, pelo dia em que foram pagos. Embaixo, um gráfico de colunas
+  com os 12 meses do ano (Pix/cartão e dinheiro empilhados; a altura é o total) e a tabela com os
+  valores de cada mês. Tocar numa coluna abre aquele mês no resumo.
 - **Serviços:** o dono cadastra cada serviço com o preço no Pix/cartão e no dinheiro. A lista
   começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
   sem apagar.

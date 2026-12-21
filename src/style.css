@@ -1889,6 +1889,30 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .af-mes { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
 .af-numeros { grid-template-columns: 1fr 1fr; }
 .af-numeros .af-total { grid-column: 1 / -1; }
+/* Gráfico de colunas: cores da paleta validada (azul e laranja, seguras para daltônicos) */
+.af-cor-cartao { background: #257de0; }
+.af-cor-dinheiro { background: #f47230; }
+.af-grafico { margin-top: 18px; padding: 14px 12px; background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra); }
+.af-grafico h2 { margin: 0 0 6px; }
+.af-legenda { display: flex; gap: 14px; font-size: .85rem; color: var(--texto); margin-bottom: 8px; }
+.af-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.af-legenda i { width: 12px; height: 12px; border-radius: 3px; }
+.af-colunas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; border-bottom: 1px solid var(--borda-forte); }
+.af-coluna { display: grid; grid-template-rows: 150px auto; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; cursor: pointer; min-width: 0; }
+.af-coluna.atual { background: var(--destaque-fundo); }
+.af-area { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-top: 16px; }
+.af-barra { display: flex; flex-direction: column; gap: 2px; width: min(70%, 18px); }
+.af-seg { flex-basis: 0; min-height: 2px; }
+.af-seg:first-child { border-radius: 4px 4px 0 0; }
+.af-rotulo { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: .7rem; font-weight: 700; color: var(--texto); white-space: nowrap; }
+.af-mes-rotulo { padding: 4px 0; font-size: .68rem; color: var(--suave); text-align: center; }
+.af-coluna.atual .af-mes-rotulo { color: var(--texto); font-weight: 700; }
+.af-tabela { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.af-tabela th { text-align: right; font-weight: 600; color: var(--suave); padding: 4px 2px; }
+.af-tabela td { text-align: right; padding: 5px 2px; border-top: 1px solid var(--borda); white-space: nowrap; }
+.af-tabela th:first-child, .af-tabela td:first-child { text-align: left; }
+.af-tabela td:last-child { font-weight: 700; }
+.af-tabela tr.atual td { background: var(--destaque-fundo); }
 .folha-tela { display: flex; justify-content: center; margin: 14px 0; padding: 12px 0; background: var(--fundo-2); border-radius: 10px; overflow-x: auto; }
 
 /* A folha: 72 x 100 mm, sempre uma página. Uma fonte só e três tamanhos (título, subtítulo e texto).

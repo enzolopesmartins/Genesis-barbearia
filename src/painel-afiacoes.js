@@ -441,6 +441,45 @@ export function resumoDoMes(pedidos, mes) {
   };
 }
 
+// Os 12 meses do ano, para o gráfico de colunas
+export function vendasDoAno(pedidos, ano) {
+  return Array.from({ length: 12 }, (_, m) => {
+    const mes = `${ano}-${String(m + 1).padStart(2, '0')}`;
+    const r = resumoDoMes(pedidos, mes);
+    return { mes, cartao: r.cartao.valor, dinheiro: r.dinheiro.valor, total: r.total.valor };
+  });
+}
+
+// Colunas empilhadas (dinheiro embaixo, Pix/cartão em cima): a altura é o total do mês.
+// Tocar numa coluna abre aquele mês no resumo de cima.
+function graficoDoAno(meses, mesAtual) {
+  const maior = Math.max(...meses.map((m) => m.total));
+  const nomeCurto = (mes) => new Date(Number(mes.slice(0, 4)), Number(mes.slice(5)) - 1, 1).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  const pct = (v) => (maior ? (v / maior) * 100 : 0);
+  return `
+    <section class="af-grafico">
+      <h2>Vendas de ${meses[0].mes.slice(0, 4)}</h2>
+      <div class="af-legenda"><span><i class="af-cor-cartao"></i>Pix/cartão</span><span><i class="af-cor-dinheiro"></i>Dinheiro</span></div>
+      <div class="af-colunas">${meses.map((m) => `
+        <button type="button" class="af-coluna ${m.mes === mesAtual ? 'atual' : ''}" data-ir-mes="${m.mes}"
+          aria-label="${nomeCurto(m.mes)}: Pix/cartão ${reais(m.cartao)}, dinheiro ${reais(m.dinheiro)}, total ${reais(m.total)}">
+          <span class="af-area">
+            ${m.mes === mesAtual && m.total ? `<span class="af-rotulo">${valorCurto(m.total)}</span>` : ''}
+            <span class="af-barra" style="height:${pct(m.total)}%">
+              ${m.cartao ? `<span class="af-seg af-cor-cartao" style="flex-grow:${m.cartao}"></span>` : ''}
+              ${m.dinheiro ? `<span class="af-seg af-cor-dinheiro" style="flex-grow:${m.dinheiro}"></span>` : ''}
+            </span>
+          </span>
+          <span class="af-mes-rotulo">${nomeCurto(m.mes)}</span>
+        </button>`).join('')}</div>
+      <p class="det">${maior ? 'Toque numa coluna para ver o mês lá em cima.' : 'Nenhuma venda finalizada neste ano ainda.'}</p>
+      <table class="af-tabela">
+        <thead><tr><th>Mês</th><th>Pix/cartão</th><th>Dinheiro</th><th>Total</th></tr></thead>
+        <tbody>${meses.map((m) => `<tr class="${m.mes === mesAtual ? 'atual' : ''}"><td>${nomeCurto(m.mes)}</td><td>${reais(m.cartao)}</td><td>${reais(m.dinheiro)}</td><td>${reais(m.total)}</td></tr>`).join('')}</tbody>
+      </table>
+    </section>`;
+}
+
 async function telaRelatorios() {
   const [ano, mes] = mesRelatorio.split('-').map(Number);
   const nomeMes = new Date(ano, mes - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
@@ -461,8 +500,10 @@ async function telaRelatorios() {
   }));
   const el = app.querySelector('#relatorio');
   let r;
+  let pedidos;
   try {
-    r = resumoDoMes(await dados.listarPedidosAfiacao(), mesRelatorio);
+    pedidos = await dados.listarPedidosAfiacao();
+    r = resumoDoMes(pedidos, mesRelatorio);
   } catch (e) {
     console.error(e);
     el.innerHTML = '<p class="erro">Não foi possível calcular. Tente de novo.</p>';
@@ -475,7 +516,12 @@ async function telaRelatorios() {
       <div><span>Dinheiro</span><strong>${reais(r.dinheiro.valor)}</strong><span>${n(r.dinheiro.pedidos)}</span></div>
       <div class="af-total"><span>Total de vendas no mês</span><strong>${reais(r.total.valor)}</strong><span>${n(r.total.pedidos)}</span></div>
     </div>
-    <p class="det">Conta só os pedidos finalizados, pelo dia em que foram pagos. ${r.pendentes ? `Agora há ${n(r.pendentes)} pendente${r.pendentes === 1 ? '' : 's'}, que ainda não entram aqui.` : 'Nenhum pedido pendente agora.'}</p>`;
+    <p class="det">Conta só os pedidos finalizados, pelo dia em que foram pagos. ${r.pendentes ? `Agora há ${n(r.pendentes)} pendente${r.pendentes === 1 ? '' : 's'}, que ainda não entram aqui.` : 'Nenhum pedido pendente agora.'}</p>
+    ${graficoDoAno(vendasDoAno(pedidos, ano), mesRelatorio)}`;
+  el.querySelectorAll('[data-ir-mes]').forEach((b) => b.addEventListener('click', () => {
+    mesRelatorio = b.dataset.irMes;
+    telaRelatorios();
+  }));
 }
 
 // ---------- clientes ----------
