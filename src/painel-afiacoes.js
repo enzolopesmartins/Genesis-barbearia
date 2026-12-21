@@ -59,7 +59,6 @@ export function htmlDaFolha(servicos, pedido) {
           <span class="fl-valor">${item ? reais(item.quantidade * item.precoCartao) : 'R$<i></i>'}</span>
         </div>`;
       }).join('')}</div>
-      <p class="fl-total">VALOR: ${reais(pedido.totalCartao)}</p>
       <div class="fl-pagar">
         <p class="fl-data">Data: <span>${dataBR(pedido.data)}</span></p>
         <div>

@@ -1887,7 +1887,6 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .fl-valor { flex: none; white-space: nowrap; }
 .fl-valor i { display: inline-block; width: 9mm; border-bottom: 1px solid #000; }
 .fl-linha.marcada .fl-valor { font-weight: 700; border-bottom: 1px solid #000; }
-.fl-total { text-align: right; font-weight: 700; font-size: 1.25em; }
 .fl-pagar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5mm; }
 .fl-pagar > div { display: grid; gap: .1em; }
 .fl-pagar > div p { justify-content: flex-end; }
