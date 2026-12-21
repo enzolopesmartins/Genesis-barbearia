@@ -208,8 +208,7 @@ async function telaPedidos() {
       <ul class="historico af-pedidos">${achados.slice(0, 200).map((p) => `
         <li data-pedido="${esc(p.id)}"><a href="#/painel/afiacoes/pedido/${esc(p.id)}">
           <span>${dataBR(p.data).slice(0, 5)}</span>
-          <span>${esc(p.clienteNome)}<span class="det"> · ${p.itens.map((i) => `${i.quantidade}× ${esc(i.nome)}`).join(', ')}</span></span>
-          ${etiquetaStatus(p)}
+          <span class="af-info"><span class="af-nome">${esc(p.clienteNome)}</span><span class="det">${p.itens.map((i) => `${i.quantidade}× ${esc(i.nome)}`).join(', ')}</span>${etiquetaStatus(p)}</span>
         </a>${finalizado(p) ? '' : '<button type="button" class="btn-mini" data-finalizar>Finalizar</button>'}</li>`).join('')}</ul>`
       : `<p class="vazio">${pedidos.length ? 'Nenhum pedido com esse nome ou telefone.' : 'Nenhum pedido ainda.'}</p>`;
     // Finalizar: abre embaixo da linha a escolha da forma de pagamento

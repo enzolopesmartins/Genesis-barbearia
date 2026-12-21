@@ -1872,8 +1872,13 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .etiqueta.af-finalizado { background: rgba(24, 128, 56, .1); color: var(--ok); }
 .abas-resumo.quatro { grid-template-columns: repeat(4, 1fr); }
 .abas-resumo.quatro a { padding: 10px 2px; font-size: .9rem; }
+/* Celular: data | nome, serviços e situação um embaixo do outro | botão Finalizar */
 .af-pedidos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--borda); }
-.af-pedidos li a { flex: 1; min-width: 0; border-bottom: 0; }
+.af-pedidos li a { flex: 1; min-width: 0; grid-template-columns: auto 1fr; align-items: start; border-bottom: 0; }
+.af-info { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.af-pedidos .af-info .af-nome { color: var(--texto); white-space: normal; font-weight: 600; }
+.af-info .det { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; color: var(--suave); }
+.af-pedidos [data-finalizar] { flex: none; min-height: 44px; }
 .af-pagar { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 10px; }
 .af-pagar .btn { display: grid; justify-items: center; gap: 2px; width: 100%; }
 .af-pagar strong { font-size: 1.05rem; }
