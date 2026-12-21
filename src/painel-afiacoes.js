@@ -3,7 +3,7 @@
 import { AFIACOES } from './config.js';
 import { diaISO } from './agenda.js';
 import {
-  app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, formatarTelefone, telefoneTexto, icone,
+  app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, formatarTelefone, telefoneTexto, icone, linkWhats, numeroWhats,
 } from './ui.js';
 import { abas, semAcento } from './painel-comum.js';
 import { lerValor } from './painel-caixa.js';
@@ -37,6 +37,19 @@ export function telaAfiacoes(_usuario, param) {
   if (parte === 'servicos') return telaServicosAfiacao();
   if (parte === 'pedido') return telaPedido(id, acao === 'imprimir');
   return telaPedidos();
+}
+
+// Mensagem de "está pronto" para o WhatsApp: no singular só quando é uma peça só
+const valorCurto = (n) => reais(n).replace(',00', '');
+export function mensagemPronto(pedido) {
+  const pecas = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
+  return `${pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!'} ✨
+
+O valor do serviço é ${valorCurto(pedido.totalCartao)}.
+
+💰 Pagando SOMENTE EM DINHEIRO, fica ${valorCurto(pedido.totalDinheiro)}. 😊
+
+Antes de vir buscar, me mande uma mensagem, pois às vezes saio e você pode perder a viagem!`;
 }
 
 // ---------- a folha (igual à de papel) ----------
@@ -300,6 +313,7 @@ async function telaPedido(id, imprimirAgora) {
         ${Object.entries(STATUS).map(([k, t]) => `<button type="button" role="radio" class="chip ${pedido.status === k ? 'selecionada' : ''}" aria-checked="${pedido.status === k}" data-status="${k}">${t}</button>`).join('')}
       </div>
       <button type="button" class="btn grande" id="imprimir">Imprimir</button>
+      <a class="btn whats" href="${linkWhats(mensagemPronto(pedido), pedido.clienteTelefone ? numeroWhats(pedido.clienteTelefone) : '')}" target="_blank" rel="noopener">Enviar mensagem</a>
       ${temImpressaoDireta() ? '<button type="button" class="btn contorno" id="imprimir-tela">Imprimir de outro jeito</button>' : ''}
       <div class="folha-tela">${htmlDaFolha(servicos, pedido)}</div>
       <button type="button" class="btn perigo" id="excluir">Excluir pedido</button>
