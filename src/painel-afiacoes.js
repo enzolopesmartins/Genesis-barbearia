@@ -73,12 +73,23 @@ export function telaAfiacoes(_usuario, param) {
 
 // Mensagem de "está pronto" para o WhatsApp: no singular só quando é uma peça só;
 // com mais de um serviço, lista cada um com a quantidade
+// A peça pelo nome do serviço; a ordem importa ("alicate" antes de "lamina")
+const PECAS = [
+  { chave: 'alicate', singular: 'Seu alicate já está pronto!', plural: 'Seus alicates já estão prontos!' },
+  { chave: 'tesoura', singular: 'Sua tesoura já está pronta!', plural: 'Suas tesouras já estão prontas!' },
+  { chave: 'faca', singular: 'Sua faca já está pronta!', plural: 'Suas facas já estão prontas!' },
+  { chave: 'lamina', singular: 'Sua lâmina já está pronta!', plural: 'Suas lâminas já estão prontas!' },
+];
 const valorCurto = (n) => reais(n).replace(',00', '');
 export function mensagemPronto(pedido) {
   const pecas = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
   const nome = primeiroNome(pedido.clienteNome).toLocaleLowerCase('pt-BR').replace(/^./, (l) => l.toUpperCase()); // MARIA → Maria
+  const pecaDe = (i) => PECAS.find((p) => semAcento(i.nome).includes(p.chave));
+  const tipos = new Set(pedido.itens.map((i) => pecaDe(i)?.chave));
+  const peca = tipos.size === 1 ? pecaDe(pedido.itens[0]) : null; // tudo da mesma peça (ex.: dois tipos de alicate)
   const varios = pedido.itens.length > 1;
-  const titulo = varios ? 'Seus serviços já estão prontos!' : pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!';
+  const titulo = !peca ? (varios ? 'Seus serviços já estão prontos!' : 'Seu pedido já está pronto!')
+    : pecas > 1 ? peca.plural : peca.singular;
   const lista = varios ? `\n\n${pedido.itens.map((i) => `• ${i.quantidade}× ${i.nome}`).join('\n')}` : '';
   return `${nome ? `Olá, ${nome}! ` : 'Olá! '}${titulo} ✨${lista}
 
