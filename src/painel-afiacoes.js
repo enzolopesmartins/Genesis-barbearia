@@ -56,7 +56,7 @@ export function htmlDaFolha(servicos, pedido) {
           <span class="fl-caixa">${item ? item.quantidade : ''}</span>
           <span class="fl-nome">${esc(s.nome.toUpperCase())}</span>
           <span class="fl-pontos"></span>
-          <span class="fl-valor">${item ? reais(item.quantidade * item.precoCartao) : 'R$'}</span>
+          <span class="fl-valor"><span>R$</span>${item ? reais(item.quantidade * item.precoCartao).replace(/^R\$\s*/, '') : ''}</span>
         </div>`;
       }).join('')}</div>
       <div class="fl-pagar">
