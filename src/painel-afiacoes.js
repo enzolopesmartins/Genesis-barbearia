@@ -11,7 +11,11 @@ import { temImpressaoDireta, linkRawBT } from './impressora.js';
 import * as dados from './dados.js';
 
 const arred = (n) => Math.round(n * 100) / 100;
+const campoValor = (v) => v.toFixed(2).replace('.', ',');
 const dataBR = (iso) => iso.split('-').reverse().join('/');
+// Faca e tesoura: o valor depende de como a peça chegou, então é digitado no pedido.
+// Serviço antigo sem a marcação segue o nome; dá para mudar em Serviços.
+export const precoNaHora = (s) => s.precoNaHora ?? /faca|tesoura/.test(semAcento(s.nome));
 const STATUS = { recebido: 'Recebido', pronto: 'Pronto', entregue: 'Entregue' };
 
 export function calcular(itens) {
@@ -217,8 +221,12 @@ async function telaNovoPedido() {
       <ul class="af-servicos">${servicos.map((s) => `
         <li>
           <label class="af-marca"><input type="checkbox" data-servico="${esc(s.id)}">
-            <span><strong>${esc(s.nome)}</strong><span class="det">${reais(s.precoCartao)} no Pix/cartão · ${reais(s.precoDinheiro)} no dinheiro</span></span></label>
+            <span><strong>${esc(s.nome)}</strong><span class="det">${precoNaHora(s) ? 'Valor conforme a peça: digite ao marcar' : `${reais(s.precoCartao)} no Pix/cartão · ${reais(s.precoDinheiro)} no dinheiro`}</span></span></label>
           <input type="number" class="af-qtd" data-qtd="${esc(s.id)}" min="1" max="99" value="1" aria-label="Quantidade de ${esc(s.nome)}" disabled>
+          ${precoNaHora(s) ? `<div class="af-precos" data-precos="${esc(s.id)}" hidden>
+            <label>Cada um no Pix/cartão (R$) <input data-preco-cartao="${esc(s.id)}" inputmode="decimal" value="${campoValor(s.precoCartao)}"></label>
+            <label>Cada um no dinheiro (R$) <input data-preco-dinheiro="${esc(s.id)}" inputmode="decimal" value="${campoValor(s.precoDinheiro)}"></label>
+          </div>` : ''}
         </li>`).join('')}</ul>
       <div class="total-comanda af-totais">
         <span>Pix/Cartão</span><strong id="total-cartao">${reais(0)}</strong>
@@ -257,20 +265,26 @@ async function telaNovoPedido() {
     });
   }
 
+  // Valor digitado no pedido (faca, tesoura); vazio ou errado conta como zero na tela e trava o salvar
+  const digitado = (campo) => lerValor(f.querySelector(campo).value);
   const marcados = () => servicos.filter((s) => f.querySelector(`[data-servico="${s.id}"]`).checked).map((s) => ({
     servicoId: s.id,
     nome: s.nome,
     quantidade: Math.max(1, Math.min(99, Math.round(Number(f.querySelector(`[data-qtd="${s.id}"]`).value) || 1))),
-    precoCartao: s.precoCartao,
-    precoDinheiro: s.precoDinheiro,
+    precoCartao: precoNaHora(s) ? digitado(`[data-preco-cartao="${s.id}"]`) : s.precoCartao,
+    precoDinheiro: precoNaHora(s) ? digitado(`[data-preco-dinheiro="${s.id}"]`) : s.precoDinheiro,
   }));
   const atualizar = () => {
-    f.querySelectorAll('[data-servico]').forEach((c) => { f.querySelector(`[data-qtd="${c.dataset.servico}"]`).disabled = !c.checked; });
-    const t = calcular(marcados());
+    f.querySelectorAll('[data-servico]').forEach((c) => {
+      f.querySelector(`[data-qtd="${c.dataset.servico}"]`).disabled = !c.checked;
+      const precos = f.querySelector(`[data-precos="${c.dataset.servico}"]`);
+      if (precos) precos.hidden = !c.checked;
+    });
+    const t = calcular(marcados().map((i) => ({ ...i, precoCartao: i.precoCartao || 0, precoDinheiro: i.precoDinheiro || 0 })));
     el.querySelector('#total-cartao').textContent = reais(t.totalCartao);
     el.querySelector('#total-dinheiro').textContent = reais(t.totalDinheiro);
   };
-  f.querySelectorAll('[data-servico], [data-qtd]').forEach((c) => c.addEventListener('input', atualizar));
+  f.querySelectorAll('[data-servico], [data-qtd], [data-preco-cartao], [data-preco-dinheiro]').forEach((c) => c.addEventListener('input', atualizar));
 
   enviar(f, async () => {
     const nome = f.nome.value.trim();
@@ -278,6 +292,8 @@ async function telaNovoPedido() {
     const itens = marcados();
     if (!nome) throw erroTela('Coloque o nome do cliente.');
     if (!itens.length) throw erroTela('Marque pelo menos um serviço.');
+    const semValor = itens.find((i) => ![i.precoCartao, i.precoDinheiro].every((v) => Number.isFinite(v) && v >= 0));
+    if (semValor) throw erroTela(`Coloque o valor de ${semValor.nome}, como 25 ou 25,00.`);
     const clienteId = cliente?.id ?? await dados.salvarClienteAfiacao({ nome, telefone });
     const id = await dados.criarPedidoAfiacao({
       clienteId, clienteNome: nome, clienteTelefone: telefone, data: diaISO(new Date()), itens, ...calcular(itens),
@@ -426,6 +442,7 @@ async function telaServicosAfiacao() {
         <label>Preço no Pix ou cartão (R$) <input name="precoCartao" inputmode="decimal" required placeholder="0,00"></label>
         <label>Preço no dinheiro (R$) <input name="precoDinheiro" inputmode="decimal" required placeholder="0,00"></label>
         <label class="linha-check"><input type="checkbox" name="ativo" checked> Aparece na folha</label>
+        <label class="linha-check"><input type="checkbox" name="precoNaHora"> Valor conforme a peça (digitar no pedido; o preço acima vem preenchido)</label>
         <p class="erro" hidden></p>
         <div class="acoes"><button type="button" class="btn contorno" id="limpar" hidden>Cancelar</button><button class="btn">Salvar</button></div>
       </form>
@@ -440,13 +457,13 @@ async function telaServicosAfiacao() {
     el.innerHTML = '<p class="erro">Não foi possível carregar os serviços.</p>';
     return;
   }
-  const valorCampo = (v) => v.toFixed(2).replace('.', ',');
   const editar = (s) => {
     f.id.value = s?.id ?? '';
     f.nome.value = s?.nome ?? '';
-    f.precoCartao.value = s ? valorCampo(s.precoCartao) : '';
-    f.precoDinheiro.value = s ? valorCampo(s.precoDinheiro) : '';
+    f.precoCartao.value = s ? campoValor(s.precoCartao) : '';
+    f.precoDinheiro.value = s ? campoValor(s.precoDinheiro) : '';
     f.ativo.checked = s?.ativo ?? true;
+    f.precoNaHora.checked = s ? precoNaHora(s) : false;
     app.querySelector('#titulo-servico').textContent = s ? 'Editar serviço' : 'Novo serviço';
     app.querySelector('#limpar').hidden = !s;
     if (s) f.scrollIntoView({ behavior: 'smooth' });
@@ -457,7 +474,7 @@ async function telaServicosAfiacao() {
       <li class="${s.ativo ? '' : 'desativado'}">
         <button type="button" class="af-editar" data-editar="${esc(s.id)}">
           <strong>${esc(s.nome)}</strong>
-          <span class="det">${s.ativo ? `${reais(s.precoCartao)} Pix/cartão · ${reais(s.precoDinheiro)} dinheiro` : 'Fora da folha'}</span>
+          <span class="det">${s.ativo ? `${reais(s.precoCartao)} Pix/cartão · ${reais(s.precoDinheiro)} dinheiro${precoNaHora(s) ? ' · valor conforme a peça' : ''}` : 'Fora da folha'}</span>
         </button>
         <button type="button" class="btn-mini" data-mover="${n}" data-para="-1" aria-label="Subir ${esc(s.nome)}" ${n === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="btn-mini" data-mover="${n}" data-para="1" aria-label="Descer ${esc(s.nome)}" ${n === servicos.length - 1 ? 'disabled' : ''}>↓</button>
@@ -478,7 +495,7 @@ async function telaServicosAfiacao() {
     const precoCartao = lerValor(f.precoCartao.value);
     const precoDinheiro = lerValor(f.precoDinheiro.value);
     if (![precoCartao, precoDinheiro].every((v) => Number.isFinite(v) && v >= 0)) throw erroTela('Preço inválido. Use números, como 14 ou 14,00.');
-    const campos = { nome: f.nome.value.trim(), precoCartao, precoDinheiro, ativo: f.ativo.checked };
+    const campos = { nome: f.nome.value.trim(), precoCartao, precoDinheiro, ativo: f.ativo.checked, precoNaHora: f.precoNaHora.checked };
     if (f.id.value) await dados.salvarServicoAfiacao({ id: f.id.value, ...campos });
     else await dados.salvarServicoAfiacao({ ...campos, ordem: Math.max(-1, ...servicos.map((s) => s.ordem)) + 1 });
     avisar('Serviço salvo.');
