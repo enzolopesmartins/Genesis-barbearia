@@ -5,7 +5,7 @@ import { diaISO } from './agenda.js';
 import {
   app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, formatarTelefone, telefoneTexto, icone, linkWhats, numeroWhats,
 } from './ui.js';
-import { abas, semAcento } from './painel-comum.js';
+import { abas, semAcento, primeiroNome } from './painel-comum.js';
 import { lerValor } from './painel-caixa.js';
 import { temImpressaoDireta, linkRawBT } from './impressora.js';
 import * as dados from './dados.js';
@@ -43,7 +43,8 @@ export function telaAfiacoes(_usuario, param) {
 const valorCurto = (n) => reais(n).replace(',00', '');
 export function mensagemPronto(pedido) {
   const pecas = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
-  return `${pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!'} ✨
+  const nome = primeiroNome(pedido.clienteNome).replace(/^./, (l) => l.toUpperCase());
+  return `${nome ? `Olá, ${nome}! ` : 'Olá! '}${pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!'} ✨
 
 O valor do serviço é ${valorCurto(pedido.totalCartao)}.
 
