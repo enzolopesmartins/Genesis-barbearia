@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, writeBatch, onSnapshot, Timestamp, increment,
+  query, where, orderBy, writeBatch, onSnapshot, Timestamp, increment, deleteField,
 } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import { BARBEIRO_ID, BLOCO_MIN, BARBEARIA, PARAMETROS } from './config.js';
@@ -639,11 +639,18 @@ export async function getPedidoAfiacao(id) {
 }
 
 export async function criarPedidoAfiacao(pedido) {
-  return (await addDoc(collection(db, 'afiacaoPedidos'), { ...pedido, status: 'recebido', criadoEm: Timestamp.now() })).id;
+  return (await addDoc(collection(db, 'afiacaoPedidos'), { ...pedido, status: 'pendente', criadoEm: Timestamp.now() })).id;
 }
 
-export async function mudarStatusPedidoAfiacao(id, status) {
-  await updateDoc(doc(db, 'afiacaoPedidos', id), { status });
+// Finalizar = o cliente pagou: guarda a forma, o valor e o dia (é por esse dia que o relatório soma)
+export async function finalizarPedidoAfiacao(id, { pagamento, valorPago, dataPagamento }) {
+  await updateDoc(doc(db, 'afiacaoPedidos', id), { status: 'finalizado', pagamento, valorPago, dataPagamento });
+}
+
+export async function reabrirPedidoAfiacao(id) {
+  await updateDoc(doc(db, 'afiacaoPedidos', id), {
+    status: 'pendente', pagamento: deleteField(), valorPago: deleteField(), dataPagamento: deleteField(),
+  });
 }
 
 export async function excluirPedidoAfiacao(id) {

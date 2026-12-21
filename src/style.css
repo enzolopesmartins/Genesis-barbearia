@@ -1867,10 +1867,21 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .af-totais strong { font-size: 1.4rem !important; }
 .af-editar { flex: 1; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .af-lista-servicos li.desativado strong { color: var(--suave); text-decoration: line-through; }
-.af-status { margin-bottom: 12px; }
-.etiqueta.af-recebido { background: var(--azul-claro); color: #0f4c8a; }
-.etiqueta.af-pronto { background: #fff1cc; color: var(--ouro-escuro); }
-.etiqueta.af-entregue { background: rgba(24, 128, 56, .1); color: var(--ok); }
+.etiqueta.af-pendente { background: #fff1cc; color: var(--ouro-escuro); }
+.etiqueta.af-finalizado { background: rgba(24, 128, 56, .1); color: var(--ok); }
+.abas-resumo.quatro { grid-template-columns: repeat(4, 1fr); }
+.abas-resumo.quatro a { padding: 10px 2px; font-size: .9rem; }
+.af-pedidos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--borda); }
+.af-pedidos li a { flex: 1; min-width: 0; border-bottom: 0; }
+.af-pagar { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 10px; }
+.af-pagar .btn { display: grid; justify-items: center; gap: 2px; width: 100%; }
+.af-pagar strong { font-size: 1.05rem; }
+.af-situacao { display: grid; gap: 10px; margin-bottom: 12px; }
+.af-situacao p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.af-situacao .btn-mini { justify-self: start; }
+.af-mes { display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+.af-numeros { grid-template-columns: 1fr 1fr; }
+.af-numeros .af-total { grid-column: 1 / -1; }
 .folha-tela { display: flex; justify-content: center; margin: 14px 0; padding: 12px 0; background: var(--fundo-2); border-radius: 10px; overflow-x: auto; }
 
 /* A folha: 72 x 100 mm, sempre uma página. Uma fonte só e três tamanhos (título, subtítulo e texto).

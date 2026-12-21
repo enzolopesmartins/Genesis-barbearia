@@ -34,8 +34,12 @@ trabalho, horários extras e folgas.
 Aba do painel (botão Afiações na barra de baixo; o Caixa fica em Mais) para as afiações de alicate, tesoura e afins.
 Ela troca a folha escrita à mão por uma folha impressa.
 
-- **Pedidos:** lista com recebido / pronto / entregue. Novo pedido tem cliente, serviços com
-  quantidade, total no Pix/cartão e total no dinheiro.
+- **Pedidos:** todo pedido novo fica **pendente**. O botão **Finalizar** (na lista ou no pedido)
+  pergunta se o cliente pagou no Pix/cartão ou no dinheiro e deixa o pedido **finalizado**. Dá para
+  imprimir com o pedido pendente. Novo pedido tem cliente, serviços com quantidade, total no
+  Pix/cartão e total no dinheiro.
+- **Relatórios:** por mês, quantos pedidos foram pagos no Pix/cartão e no dinheiro, quanto deu cada
+  um e o total de vendas. Conta só os finalizados, pelo dia em que foram pagos.
 - **Serviços:** o dono cadastra cada serviço com o preço no Pix/cartão e no dinheiro. A lista
   começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
   sem apagar.

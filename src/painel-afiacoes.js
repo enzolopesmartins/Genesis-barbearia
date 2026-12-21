@@ -16,7 +16,34 @@ const dataBR = (iso) => iso.split('-').reverse().join('/');
 // Faca e tesoura: o valor depende de como a peça chegou, então é digitado no pedido.
 // Serviço antigo sem a marcação segue o nome; dá para mudar em Serviços.
 export const precoNaHora = (s) => s.precoNaHora ?? /faca|tesoura/.test(semAcento(s.nome));
-const STATUS = { recebido: 'Recebido', pronto: 'Pronto', entregue: 'Entregue' };
+// Todo pedido nasce pendente; finalizado é quando o cliente paga (pedido antigo sem isso conta como pendente)
+const FORMAS = { cartao: 'Pix/cartão', dinheiro: 'Dinheiro' };
+const finalizado = (p) => p.status === 'finalizado';
+const valorDaForma = (p, forma) => (forma === 'cartao' ? p.totalCartao : p.totalDinheiro);
+
+// Botões "Pix/cartão R$ x" e "Dinheiro R$ y": ao tocar, finaliza o pedido e chama aoFinalizar
+function botoesPagar(p) {
+  return `<div class="af-pagar">${Object.entries(FORMAS).map(([forma, nome]) => `
+    <button type="button" class="btn contorno" data-forma="${forma}">${nome}<strong>${reais(valorDaForma(p, forma))}</strong></button>`).join('')}</div>`;
+}
+function ligarPagar(caixa, p, aoFinalizar) {
+  caixa.querySelectorAll('[data-forma]').forEach((b) => b.addEventListener('click', async () => {
+    caixa.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    const pago = { pagamento: b.dataset.forma, valorPago: valorDaForma(p, b.dataset.forma), dataPagamento: diaISO(new Date()) };
+    try {
+      await dados.finalizarPedidoAfiacao(p.id, pago);
+      Object.assign(p, pago, { status: 'finalizado' });
+      aoFinalizar();
+    } catch (e) {
+      console.error(e);
+      caixa.querySelectorAll('button').forEach((x) => { x.disabled = false; });
+      alert('Não foi possível finalizar. Confira a internet e tente de novo.');
+    }
+  }));
+}
+const etiquetaStatus = (p) => (finalizado(p)
+  ? `<span class="etiqueta af-finalizado">Finalizado</span>`
+  : '<span class="etiqueta af-pendente">Pendente</span>');
 
 export function calcular(itens) {
   return {
@@ -31,7 +58,7 @@ function topo(atual) {
   return `
     ${abas('#/painel/afiacoes')}
     <h1 class="titulo-mais">Gênesis Afiações</h1>
-    <nav class="abas-resumo tres">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}</nav>`;
+    <nav class="abas-resumo quatro">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}${aba('/relatorios', 'Relatórios')}</nav>`;
 }
 
 export function telaAfiacoes(_usuario, param) {
@@ -39,6 +66,7 @@ export function telaAfiacoes(_usuario, param) {
   if (parte === 'novo') return telaNovoPedido();
   if (parte === 'clientes') return telaClientesAfiacao();
   if (parte === 'servicos') return telaServicosAfiacao();
+  if (parte === 'relatorios') return telaRelatorios();
   if (parte === 'pedido') return telaPedido(id, acao === 'imprimir');
   return telaPedidos();
 }
@@ -173,13 +201,21 @@ async function telaPedidos() {
     const achados = pedidos.filter((p) => !termo || semAcento(p.clienteNome).includes(termo)
       || (digitos.length >= 3 && String(p.clienteTelefone).replace(/\D/g, '').includes(digitos)));
     el.innerHTML = achados.length ? `
-      <ul class="historico">${achados.slice(0, 200).map((p) => `
-        <li><a href="#/painel/afiacoes/pedido/${esc(p.id)}">
+      <ul class="historico af-pedidos">${achados.slice(0, 200).map((p) => `
+        <li data-pedido="${esc(p.id)}"><a href="#/painel/afiacoes/pedido/${esc(p.id)}">
           <span>${dataBR(p.data).slice(0, 5)}</span>
           <span>${esc(p.clienteNome)}<span class="det"> · ${p.itens.map((i) => `${i.quantidade}× ${esc(i.nome)}`).join(', ')}</span></span>
-          <span class="etiqueta af-${p.status}">${STATUS[p.status]}</span>
-        </a></li>`).join('')}</ul>`
+          ${etiquetaStatus(p)}
+        </a>${finalizado(p) ? '' : '<button type="button" class="btn-mini" data-finalizar>Finalizar</button>'}</li>`).join('')}</ul>`
       : `<p class="vazio">${pedidos.length ? 'Nenhum pedido com esse nome ou telefone.' : 'Nenhum pedido ainda.'}</p>`;
+    // Finalizar: abre embaixo da linha a escolha da forma de pagamento
+    el.querySelectorAll('[data-finalizar]').forEach((b) => b.addEventListener('click', () => {
+      const li = b.closest('li');
+      const pedido = pedidos.find((x) => x.id === li.dataset.pedido);
+      li.querySelector('.af-pagar')?.remove();
+      li.insertAdjacentHTML('beforeend', botoesPagar(pedido));
+      ligarPagar(li.querySelector('.af-pagar'), pedido, desenhar);
+    }));
   };
   busca.addEventListener('input', desenhar);
   desenhar();
@@ -326,8 +362,11 @@ async function telaPedido(id, imprimirAgora) {
   }
   const desenhar = () => {
     el.innerHTML = `
-      <div class="chips af-status" role="radiogroup" aria-label="Situação do pedido">
-        ${Object.entries(STATUS).map(([k, t]) => `<button type="button" role="radio" class="chip ${pedido.status === k ? 'selecionada' : ''}" aria-checked="${pedido.status === k}" data-status="${k}">${t}</button>`).join('')}
+      <div class="cartao-form af-situacao">${finalizado(pedido) ? `
+        <p>${etiquetaStatus(pedido)} Pago no ${FORMAS[pedido.pagamento] ?? pedido.pagamento}: <strong>${reais(pedido.valorPago)}</strong> em ${dataBR(pedido.dataPagamento)}</p>
+        <button type="button" class="btn-mini" id="reabrir">Voltar para pendente</button>` : `
+        <p>${etiquetaStatus(pedido)} Quando o cliente pagar, toque na forma de pagamento:</p>
+        ${botoesPagar(pedido)}`}
       </div>
       <button type="button" class="btn grande" id="imprimir">Imprimir</button>
       <a class="btn whats" href="${linkWhats(mensagemPronto(pedido), pedido.clienteTelefone ? numeroWhats(pedido.clienteTelefone) : '')}" target="_blank" rel="noopener">Enviar mensagem</a>
@@ -351,17 +390,74 @@ async function telaPedido(id, imprimirAgora) {
         alert('Não foi possível excluir. Confira a internet e tente de novo.');
       }
     });
-    el.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', async () => {
-      await dados.mudarStatusPedidoAfiacao(pedido.id, b.dataset.status);
-      pedido.status = b.dataset.status;
+    const pagar = el.querySelector('.af-pagar');
+    if (pagar) ligarPagar(pagar, pedido, desenhar);
+    el.querySelector('#reabrir')?.addEventListener('click', async (ev) => {
+      if (!confirm('Voltar o pedido para pendente? Ele sai do relatório até ser finalizado de novo.')) return;
+      ev.currentTarget.disabled = true;
+      await dados.reabrirPedidoAfiacao(pedido.id);
+      pedido.status = 'pendente';
       desenhar();
-    }));
+    });
   };
   desenhar();
   if (imprimirAgora) {
     history.replaceState(null, '', `#/painel/afiacoes/pedido/${id}`); // voltar para a tela não imprime de novo
     imprimir(servicos, pedido);
   }
+}
+
+// ---------- relatórios: pedidos pagos no mês, por forma de pagamento ----------
+
+let mesRelatorio = diaISO(new Date()).slice(0, 7);
+
+export function resumoDoMes(pedidos, mes) {
+  const pagos = pedidos.filter((p) => finalizado(p) && String(p.dataPagamento).startsWith(mes));
+  const soma = (lista) => arred(lista.reduce((s, p) => s + (p.valorPago ?? 0), 0));
+  const daForma = (forma) => pagos.filter((p) => p.pagamento === forma);
+  return {
+    cartao: { pedidos: daForma('cartao').length, valor: soma(daForma('cartao')) },
+    dinheiro: { pedidos: daForma('dinheiro').length, valor: soma(daForma('dinheiro')) },
+    total: { pedidos: pagos.length, valor: soma(pagos) },
+    pendentes: pedidos.filter((p) => !finalizado(p)).length,
+  };
+}
+
+async function telaRelatorios() {
+  const [ano, mes] = mesRelatorio.split('-').map(Number);
+  const nomeMes = new Date(ano, mes - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${topo('/relatorios')}
+      <div class="af-mes">
+        <button type="button" class="btn-mini" data-mes="-1" aria-label="Mês anterior">‹</button>
+        <strong>${nomeMes[0].toUpperCase()}${nomeMes.slice(1)}</strong>
+        <button type="button" class="btn-mini" data-mes="1" aria-label="Próximo mês">›</button>
+      </div>
+      <div id="relatorio"><p class="carregando">Calculando…</p></div>
+    </div>`;
+  app.querySelectorAll('[data-mes]').forEach((b) => b.addEventListener('click', () => {
+    const d = new Date(ano, mes - 1 + Number(b.dataset.mes), 1);
+    mesRelatorio = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    telaRelatorios();
+  }));
+  const el = app.querySelector('#relatorio');
+  let r;
+  try {
+    r = resumoDoMes(await dados.listarPedidosAfiacao(), mesRelatorio);
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível calcular. Tente de novo.</p>';
+    return;
+  }
+  const n = (q) => `${q} ${q === 1 ? 'pedido' : 'pedidos'}`;
+  el.innerHTML = `
+    <div class="numeros af-numeros">
+      <div><span>Pix/cartão</span><strong>${reais(r.cartao.valor)}</strong><span>${n(r.cartao.pedidos)}</span></div>
+      <div><span>Dinheiro</span><strong>${reais(r.dinheiro.valor)}</strong><span>${n(r.dinheiro.pedidos)}</span></div>
+      <div class="af-total"><span>Total de vendas no mês</span><strong>${reais(r.total.valor)}</strong><span>${n(r.total.pedidos)}</span></div>
+    </div>
+    <p class="det">Conta só os pedidos finalizados, pelo dia em que foram pagos. ${r.pendentes ? `Agora há ${n(r.pendentes)} pendente${r.pendentes === 1 ? '' : 's'}, que ainda não entram aqui.` : 'Nenhum pedido pendente agora.'}</p>`;
 }
 
 // ---------- clientes ----------
