@@ -263,8 +263,8 @@ async function telaNovoPedido() {
             <span><strong>${esc(s.nome)}</strong><span class="det">${precoNaHora(s) ? 'Valor conforme a peça: digite ao marcar' : `${reais(s.precoCartao)} no Pix/cartão · ${reais(s.precoDinheiro)} no dinheiro`}</span></span></label>
           <input type="number" class="af-qtd" data-qtd="${esc(s.id)}" min="1" max="99" value="1" aria-label="Quantidade de ${esc(s.nome)}" disabled>
           ${precoNaHora(s) ? `<div class="af-precos" data-precos="${esc(s.id)}" hidden>
-            <label>Cada um no Pix/cartão (R$) <input data-preco-cartao="${esc(s.id)}" inputmode="decimal" value="${campoValor(s.precoCartao)}"></label>
-            <label>Cada um no dinheiro (R$) <input data-preco-dinheiro="${esc(s.id)}" inputmode="decimal" value="${campoValor(s.precoDinheiro)}"></label>
+            <label>Pix/cartão, cada (R$) <input data-preco-cartao="${esc(s.id)}" inputmode="decimal" placeholder="0,00"></label>
+            <label>Dinheiro, cada (R$) <input data-preco-dinheiro="${esc(s.id)}" inputmode="decimal" placeholder="0,00"></label>
           </div>` : ''}
         </li>`).join('')}</ul>
       <div class="total-comanda af-totais">
@@ -324,6 +324,10 @@ async function telaNovoPedido() {
     el.querySelector('#total-dinheiro').textContent = reais(t.totalDinheiro);
   };
   f.querySelectorAll('[data-servico], [data-qtd], [data-preco-cartao], [data-preco-dinheiro]').forEach((c) => c.addEventListener('input', atualizar));
+  // Marcou faca/tesoura: o campo do valor vem vazio e já com o cursor, para digitar direto
+  f.querySelectorAll('[data-servico]').forEach((c) => c.addEventListener('change', () => {
+    if (c.checked) f.querySelector(`[data-preco-cartao="${c.dataset.servico}"]`)?.focus();
+  }));
 
   enviar(f, async () => {
     const nome = f.nome.value.trim().toLocaleUpperCase('pt-BR'); // nomes de cliente sempre em maiúsculo
@@ -541,7 +545,7 @@ async function telaServicosAfiacao() {
         <label>Preço no Pix ou cartão (R$) <input name="precoCartao" inputmode="decimal" required placeholder="0,00"></label>
         <label>Preço no dinheiro (R$) <input name="precoDinheiro" inputmode="decimal" required placeholder="0,00"></label>
         <label class="linha-check"><input type="checkbox" name="ativo" checked> Aparece na folha</label>
-        <label class="linha-check"><input type="checkbox" name="precoNaHora"> Valor conforme a peça (digitar no pedido; o preço acima vem preenchido)</label>
+        <label class="linha-check"><input type="checkbox" name="precoNaHora"> Valor conforme a peça (digitado no pedido)</label>
         <p class="erro" hidden></p>
         <div class="acoes"><button type="button" class="btn contorno" id="limpar" hidden>Cancelar</button><button class="btn">Salvar</button></div>
       </form>

@@ -1856,9 +1856,10 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .af-servicos li, .af-lista-servicos li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #eeeeee; }
 .af-servicos li:last-child, .af-lista-servicos li:last-child { border-bottom: 0; }
 .af-servicos li { flex-wrap: wrap; }
-.af-precos { flex-basis: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 34px; }
+.af-precos { flex-basis: 100%; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-left: 34px; }
 .af-precos[hidden] { display: none; }
-.af-precos label { margin: 0; font-size: .82rem; }
+.af-precos label { margin: 0; min-width: 0; align-content: end; font-size: .82rem; }
+.af-precos input { width: 100%; min-width: 0; }
 .af-marca { flex: 1; display: flex; align-items: center; gap: 12px; margin: 0; cursor: pointer; }
 .af-marca input { width: 22px; height: 22px; flex: none; accent-color: var(--destaque); }
 .af-marca .det, .af-editar .det { display: block; font-size: .82rem; color: var(--suave); }
