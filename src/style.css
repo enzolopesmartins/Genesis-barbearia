@@ -1905,6 +1905,9 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .af-seg { flex-basis: 0; min-height: 2px; }
 .af-seg:first-child { border-radius: 4px 4px 0 0; }
 .af-rotulo { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: .7rem; font-weight: 700; color: var(--texto); white-space: nowrap; }
+/* nas pontas, o valor encosta na coluna para dentro e não sai do quadro */
+.af-rotulo.inicio { left: 0; transform: none; }
+.af-rotulo.fim { left: auto; right: 0; transform: none; }
 .af-mes-rotulo { padding: 4px 0; font-size: .68rem; color: var(--suave); text-align: center; }
 .af-coluna.atual .af-mes-rotulo { color: var(--texto); font-weight: 700; }
 .af-tabela { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: .82rem; font-variant-numeric: tabular-nums; }

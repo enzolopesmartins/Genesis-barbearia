@@ -464,7 +464,7 @@ function graficoDoAno(meses, mesAtual) {
         <button type="button" class="af-coluna ${m.mes === mesAtual ? 'atual' : ''}" data-ir-mes="${m.mes}"
           aria-label="${nomeCurto(m.mes)}: Pix/cartão ${reais(m.cartao)}, dinheiro ${reais(m.dinheiro)}, total ${reais(m.total)}">
           <span class="af-area">
-            ${m.mes === mesAtual && m.total ? `<span class="af-rotulo">${valorCurto(m.total)}</span>` : ''}
+            ${m.mes === mesAtual && m.total ? `<span class="af-rotulo ${m.mes.slice(5) <= '02' ? 'inicio' : m.mes.slice(5) >= '11' ? 'fim' : ''}">${valorCurto(m.total)}</span>` : ''}
             <span class="af-barra" style="height:${pct(m.total)}%">
               ${m.cartao ? `<span class="af-seg af-cor-cartao" style="flex-grow:${m.cartao}"></span>` : ''}
               ${m.dinheiro ? `<span class="af-seg af-cor-dinheiro" style="flex-grow:${m.dinheiro}"></span>` : ''}
