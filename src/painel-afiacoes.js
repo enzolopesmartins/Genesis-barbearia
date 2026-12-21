@@ -75,7 +75,7 @@ export function telaAfiacoes(_usuario, param) {
 const valorCurto = (n) => reais(n).replace(',00', '');
 export function mensagemPronto(pedido) {
   const pecas = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
-  const nome = primeiroNome(pedido.clienteNome).replace(/^./, (l) => l.toUpperCase());
+  const nome = primeiroNome(pedido.clienteNome).toLocaleLowerCase('pt-BR').replace(/^./, (l) => l.toUpperCase()); // MARIA → Maria
   return `${nome ? `Olá, ${nome}! ` : 'Olá! '}${pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!'} ✨
 
 O valor do serviço é ${valorCurto(pedido.totalCartao)}.
@@ -248,7 +248,7 @@ async function telaNovoPedido() {
     <form id="form-pedido">
       <h2>Cliente</h2>
       <div class="cartao-form">
-        <label>Nome <input name="nome" required maxlength="60" autocomplete="off" placeholder="Digite o nome ou o telefone"></label>
+        <label>Nome <input name="nome" required maxlength="60" autocapitalize="characters" autocomplete="off" placeholder="Digite o nome ou o telefone"></label>
         <div id="sugestoes" class="af-sugestoes"></div>
         <label>Telefone <input name="telefone" inputmode="tel" maxlength="20" autocomplete="off" placeholder="(35) 99999-9999"></label>
         <p class="det" id="cliente-status">Cliente novo: o site cadastra ao salvar.</p>
@@ -323,7 +323,7 @@ async function telaNovoPedido() {
   f.querySelectorAll('[data-servico], [data-qtd], [data-preco-cartao], [data-preco-dinheiro]').forEach((c) => c.addEventListener('input', atualizar));
 
   enviar(f, async () => {
-    const nome = f.nome.value.trim();
+    const nome = f.nome.value.trim().toLocaleUpperCase('pt-BR'); // nomes de cliente sempre em maiúsculo
     const telefone = formatarTelefone(f.telefone.value) ?? f.telefone.value.trim();
     const itens = marcados();
     if (!nome) throw erroTela('Coloque o nome do cliente.');
@@ -470,7 +470,7 @@ async function telaClientesAfiacao() {
       <form class="cartao-form" id="form-cliente">
         <h2 id="titulo-cliente">Novo cliente</h2>
         <input type="hidden" name="id">
-        <label>Nome <input name="nome" required maxlength="60"></label>
+        <label>Nome <input name="nome" required maxlength="60" autocapitalize="characters"></label>
         <label>Telefone <input name="telefone" inputmode="tel" maxlength="20" placeholder="(35) 99999-9999"></label>
         <p class="erro" hidden></p>
         <div class="acoes"><button type="button" class="btn contorno" id="limpar" hidden>Cancelar</button><button class="btn">Salvar</button></div>
@@ -514,7 +514,7 @@ async function telaClientesAfiacao() {
   busca.addEventListener('input', desenhar);
   desenhar();
   enviar(f, async () => {
-    const nome = f.nome.value.trim();
+    const nome = f.nome.value.trim().toLocaleUpperCase('pt-BR'); // nomes de cliente sempre em maiúsculo
     if (!nome) throw erroTela('Coloque o nome do cliente.');
     await dados.salvarClienteAfiacao({ id: f.id.value || null, nome, telefone: formatarTelefone(f.telefone.value) ?? f.telefone.value.trim() });
     avisar(f.id.value ? 'Cliente atualizado.' : 'Cliente cadastrado.');

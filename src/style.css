@@ -1849,6 +1849,7 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .abas-resumo a { padding: 10px; border-radius: calc(var(--raio) - 4px); color: var(--suave); font-weight: 600; text-align: center; text-decoration: none; }
 .abas-resumo a.atual { background: var(--destaque); color: var(--destaque-texto); }
 #afiacoes > .btn.grande { width: 100%; margin-bottom: 12px; }
+#afiacoes input[autocapitalize="characters"] { text-transform: uppercase; }
 .af-sugestoes { display: grid; gap: 6px; }
 .af-sugestoes:empty { display: none; }
 .af-servicos, .af-lista-servicos { list-style: none; margin: 0; padding: 0; background: var(--cartao); border-radius: 10px; box-shadow: var(--sombra); }
