@@ -71,12 +71,16 @@ export function telaAfiacoes(_usuario, param) {
   return telaPedidos();
 }
 
-// Mensagem de "está pronto" para o WhatsApp: no singular só quando é uma peça só
+// Mensagem de "está pronto" para o WhatsApp: no singular só quando é uma peça só;
+// com mais de um serviço, lista cada um com a quantidade
 const valorCurto = (n) => reais(n).replace(',00', '');
 export function mensagemPronto(pedido) {
   const pecas = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
   const nome = primeiroNome(pedido.clienteNome).toLocaleLowerCase('pt-BR').replace(/^./, (l) => l.toUpperCase()); // MARIA → Maria
-  return `${nome ? `Olá, ${nome}! ` : 'Olá! '}${pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!'} ✨
+  const varios = pedido.itens.length > 1;
+  const titulo = varios ? 'Seus serviços já estão prontos!' : pecas > 1 ? 'Seus alicates já estão prontos!' : 'Seu alicate já está pronto!';
+  const lista = varios ? `\n\n${pedido.itens.map((i) => `• ${i.quantidade}× ${i.nome}`).join('\n')}` : '';
+  return `${nome ? `Olá, ${nome}! ` : 'Olá! '}${titulo} ✨${lista}
 
 O valor do serviço é ${valorCurto(pedido.totalCartao)}.
 
