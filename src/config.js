@@ -49,7 +49,7 @@ export const PARAMETROS = {
 export const FUSO = 'America/Sao_Paulo';
 export const FUSO_OFFSET = '-03:00';
 
-// Gênesis Afiações (Mais > Afiações): rodapé fixo da folha impressa que vai no saquinho com o alicate.
+// Gênesis Afiações (botão Afiações na barra de baixo): rodapé fixo da folha impressa que vai no saquinho com o alicate.
 // A logo é opcional: salve em public/afiacoes-logo.png (preto e branco) que ela aparece na folha.
 export const AFIACOES = {
   whatsapp: '(35) 99729-0795',

@@ -1884,9 +1884,9 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .fl-caixa { width: 1.35em; height: 1.35em; flex: none; align-self: center; position: relative; top: -.08em; box-sizing: border-box; border: 1px solid #000; text-align: center; line-height: 1.2em; font-weight: 700; }
 .fl-nome { min-width: 0; overflow-wrap: anywhere; }
 .fl-pontos { flex: 1; min-width: 2mm; border-bottom: 1px dotted #000; }
-.fl-valor { flex: none; white-space: nowrap; }
-.fl-valor i { display: inline-block; width: 9mm; border-bottom: 1px solid #000; }
-.fl-linha.marcada .fl-valor { font-weight: 700; border-bottom: 1px solid #000; }
+/* Mesma largura e mesma linha embaixo, com ou sem valor: tudo termina retinho na direita */
+.fl-valor { flex: none; min-width: 15mm; border-bottom: 1px solid #000; white-space: nowrap; text-align: left; }
+.fl-linha.marcada .fl-valor { font-weight: 700; text-align: right; }
 .fl-pagar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5mm; }
 .fl-pagar > div { display: grid; gap: .1em; }
 .fl-pagar > div p { justify-content: flex-end; }

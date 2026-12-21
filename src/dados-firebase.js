@@ -597,7 +597,7 @@ export async function dadosResumo(inicio, fim) {
   return { comandas, agendamentos: ags.docs.map(comDatas) };
 }
 
-// ---------- Gênesis Afiações (Mais > Afiações) ----------
+// ---------- Gênesis Afiações ----------
 // Clientes, serviços e pedidos próprios, separados dos da barbearia. Só o dono lê e grava.
 
 // O dono cadastra os serviços em Afiações > Serviços (a lista começa vazia)

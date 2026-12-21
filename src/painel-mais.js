@@ -28,7 +28,7 @@ export async function telaMais() {
         ${itemMenu('#/painel/aniversariantes', 'presente', 'laranja', 'Aniversariantes', 'Mande parabéns pelo WhatsApp', 'mais-aniver')}
         ${itemMenu('#/painel/divulgacao', 'compartilhar', 'azul', 'Divulgação', 'Link do site e QR code para o balcão')}
         ${itemMenu('#/painel/links', 'link', 'verde', 'Link personalizado', 'Link que já abre com o serviço escolhido')}
-        ${itemMenu('#/painel/afiacoes', 'tesoura', 'marrom', 'Gênesis Afiações', 'Pedidos de afiação e folha impressa')}
+        ${itemMenu('#/painel/caixa', 'dinheiro', 'marrom', 'Caixa', 'Dinheiro na gaveta, entradas, retiradas e caixas fechados')}
       </ul>
     </div>`;
   // Avisos rápidos: produtos acabando e aniversariantes de hoje

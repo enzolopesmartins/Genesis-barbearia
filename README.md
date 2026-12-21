@@ -31,7 +31,7 @@ trabalho, horários extras e folgas.
 
 ## Gênesis Afiações
 
-Aba do painel (Mais > Gênesis Afiações) para as afiações de alicate, tesoura e afins.
+Aba do painel (botão Afiações na barra de baixo; o Caixa fica em Mais) para as afiações de alicate, tesoura e afins.
 Ela troca a folha escrita à mão por uma folha impressa.
 
 - **Pedidos:** lista com recebido / pronto / entregue. Novo pedido tem cliente, serviços com

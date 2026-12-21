@@ -5,16 +5,16 @@ import { diaISO, somarDias, horaTexto, dataTexto } from './agenda.js';
 import { linkWhats, numeroWhats, icone } from './ui.js';
 
 // Barra de navegação do painel (embaixo no celular, onde o dedo alcança):
-// Caixa · Comandas · Agenda (botão grande no meio) · Clientes · Mais. O resto fica dentro de "Mais".
+// Afiações · Comandas · Agenda (botão grande no meio) · Clientes · Mais. O resto fica dentro de "Mais".
 const DENTRO_DO_MAIS = ['#/painel/mais', '#/painel/resumo', '#/painel/produtos', '#/painel/servicos', '#/painel/horarios',
   '#/painel/empresa', '#/painel/cadastros', '#/painel/financeiro', '#/painel/parametros', '#/painel/aniversariantes',
-  '#/painel/divulgacao', '#/painel/links', '#/painel/afiacoes'];
+  '#/painel/divulgacao', '#/painel/links', '#/painel/caixa'];
 export function abas(atual) {
   const marcada = DENTRO_DO_MAIS.includes(atual) ? '#/painel/mais' : atual.startsWith('#/painel/comandas') ? '#/painel/comandas' : atual;
   const item = (h, ico, t, classe = '') => `<a href="${h}" class="${classe} ${h === marcada ? 'atual' : ''}"${h === marcada ? ' aria-current="page"' : ''}>${icone(ico)}<span>${t}</span></a>`;
   return `
     <nav class="abas" aria-label="Menu do painel">
-      ${item('#/painel/caixa', 'dinheiro', 'Caixa')}
+      ${item('#/painel/afiacoes', 'tesoura', 'Afiações')}
       ${item('#/painel/comandas', 'comanda', 'Comandas')}
       ${item('#/painel', 'calendario', 'Agenda', 'abas-marcar')}
       ${item('#/painel/clientes', 'pessoas', 'Clientes')}

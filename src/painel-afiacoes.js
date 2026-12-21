@@ -1,11 +1,11 @@
-// Gênesis Afiações (Mais > Afiações): troca a folha escrita à mão por uma folha impressa.
+// Gênesis Afiações (botão Afiações na barra de baixo): troca a folha escrita à mão por uma folha impressa.
 // Pedidos (histórico), Novo pedido, Clientes e Serviços e preços. Só o dono vê.
 import { AFIACOES } from './config.js';
 import { diaISO } from './agenda.js';
 import {
   app, esc, reais, enviar, erroTela, avisar, pegarAviso, ir, formatarTelefone, telefoneTexto, icone,
 } from './ui.js';
-import { abas, cabecaVoltar, semAcento } from './painel-comum.js';
+import { abas, semAcento } from './painel-comum.js';
 import { lerValor } from './painel-caixa.js';
 import { temImpressaoDireta, linkRawBT } from './impressora.js';
 import * as dados from './dados.js';
@@ -21,12 +21,12 @@ export function calcular(itens) {
   };
 }
 
-// Topo de todas as telas da aba: voltar para o Mais e as três partes
+// Topo de todas as telas da aba: título e as três partes
 function topo(atual) {
   const aba = (h, t) => `<a href="#/painel/afiacoes${h}" class="${h === atual ? 'atual' : ''}">${t}</a>`;
   return `
     ${abas('#/painel/afiacoes')}
-    ${cabecaVoltar('Afiações', '#/painel/mais')}
+    <h1 class="titulo-mais">Gênesis Afiações</h1>
     <nav class="abas-resumo tres">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}</nav>`;
 }
 
@@ -56,7 +56,7 @@ export function htmlDaFolha(servicos, pedido) {
           <span class="fl-caixa">${item ? item.quantidade : ''}</span>
           <span class="fl-nome">${esc(s.nome.toUpperCase())}</span>
           <span class="fl-pontos"></span>
-          <span class="fl-valor">${item ? reais(item.quantidade * item.precoCartao) : 'R$<i></i>'}</span>
+          <span class="fl-valor">${item ? reais(item.quantidade * item.precoCartao) : 'R$'}</span>
         </div>`;
       }).join('')}</div>
       <div class="fl-pagar">
