@@ -1920,12 +1920,13 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .af-tabela tr.atual td { background: var(--destaque-fundo); }
 .folha-tela { display: flex; justify-content: center; margin: 14px 0; padding: 12px 0; background: var(--fundo-2); border-radius: 10px; overflow-x: auto; }
 
-/* A folha: 72 x 100 mm, sempre uma página. Uma fonte só e três tamanhos (título, subtítulo e texto).
+/* A folha: 72 x 100 mm, sempre uma página. Uma fonte só e três tamanhos (versículo, subtítulo e texto).
    Tudo em em: ajustarFolha() diminui só o font-size daqui quando há muitos serviços. */
 .folha { width: 72mm; height: 100mm; flex: none; box-sizing: border-box; padding: .8mm 2mm 1.5mm; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: .7mm; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; line-height: 1.12; }
 .folha p { margin: 0; }
-.folha h1, .folha h2 { margin: 0; font-family: inherit; font-weight: 700; line-height: 1.1; letter-spacing: 0; text-align: center; color: #000; }
-.folha h1 { font-size: 1.65em; }
+.folha h2 { margin: 0; font-family: inherit; font-weight: 700; line-height: 1.1; letter-spacing: 0; text-align: center; color: #000; }
+.folha .fl-versiculo { font-size: 1.2em; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.fl-versiculo span { font-weight: 400; white-space: nowrap; }
 .folha h2 { font-size: 1.2em; }
 .fl-campo, .fl-data, .fl-pagar > div p { display: flex; align-items: baseline; gap: 1mm; white-space: nowrap; }
 .fl-campo span { flex: 1; min-width: 0; border-bottom: 1px dotted #000; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }

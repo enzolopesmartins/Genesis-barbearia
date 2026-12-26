@@ -102,12 +102,19 @@ Antes de vir buscar, me mande uma mensagem, pois às vezes saio e você pode per
 
 // ---------- a folha (igual à de papel) ----------
 
+// Sorteado pelo código do pedido: muda de um pedido para outro, e imprimir de novo sai igual
+export function versiculoDo(pedido) {
+  const n = [...pedido.id].reduce((s, l) => (s * 31 + l.charCodeAt(0)) % 1000003, 0);
+  return AFIACOES.versiculos[n % AFIACOES.versiculos.length];
+}
+
 // servicos: os ativos, na ordem da folha; pedido.itens: só os marcados (com o preço do dia do pedido)
 export function htmlDaFolha(servicos, pedido) {
   const linhas = [...servicos, ...pedido.itens.filter((i) => !servicos.some((s) => s.id === i.servicoId)).map((i) => ({ id: i.servicoId, nome: i.nome }))];
+  const [versiculo, referencia] = versiculoDo(pedido);
   return `
     <div class="folha">
-      <h1>GÊNESIS AFIAÇÕES</h1>
+      <p class="fl-versiculo">“${versiculo}” <span>${referencia}</span></p>
       <p class="fl-campo">Nome: <span>${esc(pedido.clienteNome)}</span></p>
       <p class="fl-campo">Telefone: <span>${esc(pedido.clienteTelefone)}</span></p>
       <div class="fl-servicos">${linhas.map((s) => {

@@ -48,8 +48,8 @@ Ela troca a folha escrita à mão por uma folha impressa.
 - **Clientes:** nome e telefone de quem traz para afiar (separados dos clientes da barbearia).
 - **Folha impressa:** 72 × 100 mm, sempre uma página (com muitos serviços a letra diminui), preto no
   branco, para bobina térmica de 80 mm. Igual à
-  folha de papel: dados do cliente, serviços, valores, cuidados com o alicate, símbolo
-  (`public/afiacoes-logo.png`), WhatsApp e endereço. Os textos fixos ficam em `AFIACOES` no
+  folha de papel, com um versículo no topo que muda a cada pedido: dados do cliente, serviços, valores, cuidados com o alicate, símbolo
+  (`public/afiacoes-logo.png`), WhatsApp e endereço. Os versículos e textos fixos ficam em `AFIACOES` no
   `src/config.js`.
 
 Só o dono lê e grava (`afiacaoClientes`, `afiacaoServicos`, `afiacaoPedidos`). Só o pedido

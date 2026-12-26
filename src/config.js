@@ -66,4 +66,28 @@ export const AFIACOES = {
     'Não aqueça em excesso<br>- Autoclave aquecer 121° C por 30 min.<br>- Estufa aquecer 170° C por 60 min.',
     'Guarde limpo, seco e datado da esterilização.',
   ],
+  // No topo da folha sai um destes, conforme o pedido (Almeida Corrigida Fiel; alguns são um trecho do versículo).
+  // Prefira curtos: até umas 100 letras.
+  versiculos: [
+    ['O Senhor é o meu pastor, nada me faltará.', 'Salmos 23:1'],
+    ['Não temeria mal algum, porque tu estás comigo.', 'Salmos 23:4'],
+    ['Na tua presença há fartura de alegrias.', 'Salmos 16:11'],
+    ['Quando meu pai e minha mãe me desampararem, o Senhor me recolherá.', 'Salmos 27:10'],
+    ['O choro pode durar uma noite, mas a alegria vem pela manhã.', 'Salmos 30:5'],
+    ['Perto está o Senhor dos que têm o coração quebrantado.', 'Salmos 34:18'],
+    ['Deus é o nosso refúgio e fortaleza, socorro bem presente na angústia.', 'Salmos 46:1'],
+    ['Aquietai-vos, e sabei que eu sou Deus.', 'Salmos 46:10'],
+    ['Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará.', 'Salmos 91:1'],
+    ['O meu socorro vem do Senhor que fez o céu e a terra.', 'Salmos 121:2'],
+    ['Tu me cercaste por detrás e por diante, e puseste sobre mim a tua mão.', 'Salmos 139:5'],
+    ['Sara os quebrantados de coração, e lhes ata as suas feridas.', 'Salmos 147:3'],
+    ['Irá a minha presença contigo para te fazer descansar.', 'Êxodo 33:14'],
+    ['O Senhor teu Deus é contigo, por onde quer que andares.', 'Josué 1:9'],
+    ['Não temas, porque eu sou contigo; não te assombres, porque eu sou teu Deus.', 'Isaías 41:10'],
+    ['Quando passares pelas águas estarei contigo.', 'Isaías 43:2'],
+    ['Com amor eterno te amei.', 'Jeremias 31:3'],
+    ['Vinde a mim, todos os que estais cansados e oprimidos, e eu vos aliviarei.', 'Mateus 11:28'],
+    ['Eis que eu estou convosco todos os dias.', 'Mateus 28:20'],
+    ['Deixo-vos a paz, a minha paz vos dou.', 'João 14:27'],
+  ],
 };
