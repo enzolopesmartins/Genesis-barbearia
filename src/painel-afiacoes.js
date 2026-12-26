@@ -646,6 +646,7 @@ async function telaClientesAfiacao() {
         <label>Telefone <input name="telefone" inputmode="tel" maxlength="20" placeholder="(35) 99999-9999"></label>
         <p class="erro" hidden></p>
         <div class="acoes"><button type="button" class="btn contorno" id="limpar" hidden>Cancelar</button><button class="btn">Salvar</button></div>
+        <button type="button" class="btn perigo" id="excluir" hidden>Excluir cliente</button>
       </form>
       <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente"></div>
       <div id="lista"><p class="carregando">Carregando…</p></div>
@@ -666,9 +667,25 @@ async function telaClientesAfiacao() {
     f.telefone.value = c ? telefoneTexto(c.telefone) : '';
     app.querySelector('#titulo-cliente').textContent = c ? 'Editar cliente' : 'Novo cliente';
     app.querySelector('#limpar').hidden = !c;
+    app.querySelector('#excluir').hidden = !c;
     if (c) f.scrollIntoView({ behavior: 'smooth' });
   };
   app.querySelector('#limpar').addEventListener('click', () => editar(null));
+  app.querySelector('#excluir').addEventListener('click', async (ev) => {
+    const botao = ev.currentTarget;
+    const c = clientes.find((x) => x.id === f.id.value);
+    if (!confirm(`Excluir ${c.nome}? Não dá para desfazer. Os pedidos já feitos continuam.`)) return;
+    botao.disabled = true;
+    try {
+      await dados.excluirClienteAfiacao(c.id);
+      avisar('Cliente excluído.');
+      telaClientesAfiacao();
+    } catch (e) {
+      console.error(e);
+      botao.disabled = false;
+      alert('Não foi possível excluir. Confira a internet e tente de novo.');
+    }
+  });
   const busca = app.querySelector('#busca');
   const desenhar = () => {
     const termo = semAcento(busca.value.trim());

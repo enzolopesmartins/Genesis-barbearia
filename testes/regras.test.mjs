@@ -407,14 +407,16 @@ test('cliente e visitante não leem nem gravam nada das afiações', async () =>
   }
 });
 
-test('dono grava as afiações e só apaga pedido', async () => {
+test('dono grava as afiações e só não apaga serviço', async () => {
   const db = dono();
   for (const col of ['afiacaoClientes', 'afiacaoServicos', 'afiacaoPedidos']) {
     const ref = await assertSucceeds(addDoc(collection(db, col), { nome: 'x' }));
     await assertSucceeds(updateDoc(ref, { nome: 'y' }));
-    if (col === 'afiacaoPedidos') await assertSucceeds(deleteDoc(ref));
-    else await assertFails(deleteDoc(ref));
+    if (col === 'afiacaoServicos') await assertFails(deleteDoc(ref));
+    else await assertSucceeds(deleteDoc(ref));
   }
-  const pedido = await addDoc(collection(db, 'afiacaoPedidos'), { nome: 'x' });
-  await assertFails(deleteDoc(doc(ana(), 'afiacaoPedidos', pedido.id)));
+  for (const col of ['afiacaoClientes', 'afiacaoPedidos']) {
+    const ref = await addDoc(collection(db, col), { nome: 'x' });
+    await assertFails(deleteDoc(doc(ana(), col, ref.id)));
+  }
 });

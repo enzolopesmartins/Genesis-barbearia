@@ -48,14 +48,15 @@ Ela troca a folha escrita à mão por uma folha impressa.
   começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
   sem apagar.
 - **Clientes:** nome e telefone de quem traz para afiar (separados dos clientes da barbearia).
+  Tocar no cliente abre a edição e o botão "Excluir cliente"; os pedidos dele continuam.
 - **Folha impressa:** 72 × 100 mm, sempre uma página (com muitos serviços a letra diminui), preto no
   branco, para bobina térmica de 80 mm. Igual à
   folha de papel, com um versículo no topo que muda a cada pedido: dados do cliente, serviços, valores, cuidados com o alicate, símbolo
   (`public/afiacoes-logo.png`), WhatsApp e endereço. Os versículos e textos fixos ficam em `AFIACOES` no
   `src/config.js`.
 
-Só o dono lê e grava (`afiacaoClientes`, `afiacaoServicos`, `afiacaoPedidos`). Só o pedido
-pode ser excluído (botão "Excluir pedido", com confirmação). O pedido guarda nome e preço dos serviços, então mudar um preço não altera pedidos antigos.
+Só o dono lê e grava (`afiacaoClientes`, `afiacaoServicos`, `afiacaoPedidos`). Pedido e
+cliente podem ser excluídos, com confirmação; serviço só se desativa. O pedido guarda nome e preço dos serviços, então mudar um preço não altera pedidos antigos.
 
 ### Imprimir
 

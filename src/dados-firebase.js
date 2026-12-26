@@ -653,6 +653,11 @@ export async function reabrirPedidoAfiacao(id) {
   });
 }
 
+// Os pedidos do cliente continuam: cada um guarda o nome e o telefone
+export async function excluirClienteAfiacao(id) {
+  await deleteDoc(doc(db, 'afiacaoClientes', id));
+}
+
 export async function excluirPedidoAfiacao(id) {
   await deleteDoc(doc(db, 'afiacaoPedidos', id));
 }
