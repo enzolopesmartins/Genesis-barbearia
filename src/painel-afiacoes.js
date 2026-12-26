@@ -53,11 +53,11 @@ export function calcular(itens) {
 }
 
 // Topo de todas as telas da aba: título e as três partes
-function topo(atual) {
+function topo(atual, aoLado = '') {
   const aba = (h, t) => `<a href="#/painel/afiacoes${h}" class="${h === atual ? 'atual' : ''}">${t}</a>`;
   return `
     ${abas('#/painel/afiacoes')}
-    <h1 class="titulo-mais">Gênesis Afiações</h1>
+    <div class="af-titulo"><h1 class="titulo-mais">Gênesis Afiações</h1>${aoLado}</div>
     <nav class="abas-resumo cinco">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}${aba('/relatorios', 'Relatórios')}${aba('/mensagem', 'Mensagem')}</nav>`;
 }
 
@@ -203,8 +203,23 @@ function imprimirPelaTela(servicos, pedido) {
 
 // ---------- pedidos (histórico) ----------
 
-// Usada na aba Pedidos e na janela do cliente
-function listaDePedidos(el, pedidos) {
+// Janela por cima da tela. Fica dentro dela: trocar de tela já leva a janela junto.
+// O "voltar" do celular fecha (é um dialog). O html precisa de um botão data-fechar.
+function abrirJanela(rotulo, html) {
+  const janela = document.createElement('dialog');
+  janela.className = 'af-janela';
+  janela.setAttribute('aria-label', rotulo);
+  janela.innerHTML = html;
+  janela.querySelector('[data-fechar]').addEventListener('click', () => janela.close());
+  janela.addEventListener('click', (ev) => { if (ev.target === janela) janela.close(); }); // tocou fora
+  janela.addEventListener('close', () => janela.remove());
+  app.querySelector('#afiacoes').append(janela);
+  janela.showModal();
+  return janela;
+}
+
+// Usada na aba Pedidos e nas janelas do cliente e dos pendentes
+function listaDePedidos(el, pedidos, aoFinalizar = () => listaDePedidos(el, pedidos)) {
   el.innerHTML = `
     <ul class="historico af-pedidos">${pedidos.slice(0, 200).map((p) => `
       <li data-pedido="${esc(p.id)}"><a href="#/painel/afiacoes/pedido/${esc(p.id)}">
@@ -217,15 +232,34 @@ function listaDePedidos(el, pedidos) {
     const pedido = pedidos.find((x) => x.id === li.dataset.pedido);
     li.querySelector('.af-pagar')?.remove();
     li.insertAdjacentHTML('beforeend', botoesPagar(pedido));
-    ligarPagar(li.querySelector('.af-pagar'), pedido, () => listaDePedidos(el, pedidos));
+    ligarPagar(li.querySelector('.af-pagar'), pedido, aoFinalizar);
   }));
+}
+
+// Janela do sino: os pendentes, do mais antigo para o mais novo; finalizou, sai da lista
+function janelaPendentes(pedidos, aoMudar) {
+  const janela = abrirJanela('Pedidos pendentes', `
+    <div class="af-janela-corpo">
+      <div class="af-janela-topo">
+        <h2>Pedidos pendentes</h2>
+        <button type="button" class="btn-mini" data-fechar aria-label="Fechar">✕</button>
+      </div>
+      <div class="af-janela-pedidos"></div>
+    </div>`);
+  const lista = janela.querySelector('.af-janela-pedidos');
+  const desenhar = () => {
+    const pendentes = pedidos.filter((p) => !finalizado(p)).reverse();
+    if (pendentes.length) listaDePedidos(lista, pendentes, () => { desenhar(); aoMudar(); });
+    else lista.innerHTML = '<p class="vazio">Nenhum pedido pendente. Tudo finalizado!</p>';
+  };
+  desenhar();
 }
 
 async function telaPedidos() {
   app.innerHTML = `
     <div class="estreito" id="afiacoes">
       ${pegarAviso()}
-      ${topo('')}
+      ${topo('', `<button type="button" class="af-sino" id="sino" hidden>${icone('sino')}<span class="af-sino-n"></span></button>`)}
       <a class="btn grande" href="#/painel/afiacoes/novo">${icone('mais')} Novo pedido</a>
       <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar pedido"></div>
       <div id="lista"><p class="carregando">Carregando…</p></div>
@@ -240,14 +274,21 @@ async function telaPedidos() {
     return;
   }
   const busca = app.querySelector('#busca');
+  const sino = app.querySelector('#sino');
   const desenhar = () => {
+    const pendentes = pedidos.filter((p) => !finalizado(p)).length;
+    sino.hidden = false;
+    sino.classList.toggle('tem', pendentes > 0);
+    sino.querySelector('.af-sino-n').textContent = pendentes > 99 ? '99+' : pendentes || '';
+    sino.setAttribute('aria-label', pendentes ? `${pendentes} ${pendentes === 1 ? 'pedido pendente' : 'pedidos pendentes'}` : 'Nenhum pedido pendente');
     const termo = semAcento(busca.value.trim());
     const digitos = busca.value.replace(/\D/g, '');
     const achados = pedidos.filter((p) => !termo || semAcento(p.clienteNome).includes(termo)
       || (digitos.length >= 3 && String(p.clienteTelefone).replace(/\D/g, '').includes(digitos)));
-    if (achados.length) listaDePedidos(el, achados);
+    if (achados.length) listaDePedidos(el, achados, desenhar);
     else el.innerHTML = `<p class="vazio">${pedidos.length ? 'Nenhum pedido com esse nome ou telefone.' : 'Nenhum pedido ainda.'}</p>`;
   };
+  sino.addEventListener('click', () => janelaPendentes(pedidos, desenhar));
   busca.addEventListener('input', desenhar);
   desenhar();
 }
@@ -702,12 +743,8 @@ async function telaClientesAfiacao() {
 
 // ---------- um cliente: janela por cima da lista, com os dados, o que dá para fazer e os pedidos dele ----------
 
-// Fica dentro da tela: trocar de tela já leva a janela junto. O "voltar" do celular fecha (é um dialog).
 function janelaCliente(c, aoMudar) {
-  const janela = document.createElement('dialog');
-  janela.className = 'af-janela';
-  janela.setAttribute('aria-label', 'Cliente');
-  janela.innerHTML = `
+  const janela = abrirJanela('Cliente', `
     <div class="af-janela-corpo">
       <div class="af-janela-topo">
         <div><h2></h2><p class="det"></p></div>
@@ -727,7 +764,7 @@ function janelaCliente(c, aoMudar) {
       </div>
       <h3>Pedidos</h3>
       <div class="af-janela-pedidos"><p class="carregando">Carregando…</p></div>
-    </div>`;
+    </div>`);
   const q = (seletor) => janela.querySelector(seletor);
   const f = q('form');
   const mostrarDados = () => {
@@ -744,9 +781,6 @@ function janelaCliente(c, aoMudar) {
     q('.af-acoes').hidden = sim;
   };
   mostrarDados();
-  q('[data-fechar]').addEventListener('click', () => janela.close());
-  janela.addEventListener('click', (ev) => { if (ev.target === janela) janela.close(); }); // tocou fora
-  janela.addEventListener('close', () => janela.remove());
   q('[data-editar]').addEventListener('click', () => editando(true));
   q('[data-cancelar]').addEventListener('click', () => editando(false));
   enviar(f, async () => {
@@ -769,8 +803,6 @@ function janelaCliente(c, aoMudar) {
       alert('Não foi possível excluir. Confira a internet e tente de novo.');
     }
   });
-  app.querySelector('#afiacoes').append(janela);
-  janela.showModal();
 
   const lista = q('.af-janela-pedidos');
   dados.listarPedidosAfiacao().then((todos) => {

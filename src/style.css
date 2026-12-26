@@ -1875,7 +1875,42 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .etiqueta.af-finalizado { background: rgba(24, 128, 56, .1); color: var(--ok); }
 .abas-resumo.cinco { display: flex; gap: 2px; }
 .abas-resumo.cinco a { flex: 1 1 auto; padding: 10px 3px; font-size: clamp(.74rem, 3.5vw, .95rem); }
-/* Janela do cliente, por cima da lista */
+/* Sino dos pedidos pendentes, ao lado do título */
+.af-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.af-titulo .titulo-mais { margin-bottom: 0; }
+.af-sino {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 50%;
+  background: var(--cartao);
+  color: var(--suave);
+  cursor: pointer;
+}
+.af-sino.tem { color: var(--destaque); }
+.af-sino .icone { width: 22px; height: 22px; }
+.af-sino-n {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--perigo);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.af-sino-n:empty { display: none; }
+
+/* Janela por cima da lista (cliente, pedidos pendentes) */
 .af-janela {
   width: min(440px, calc(100vw - 24px));
   max-height: calc(100dvh - 48px);

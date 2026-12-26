@@ -47,6 +47,7 @@ Ela troca a folha escrita à mão por uma folha impressa.
 - **Serviços:** o dono cadastra cada serviço com o preço no Pix/cartão e no dinheiro. A lista
   começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
   sem apagar.
+- **Sino (em Pedidos):** mostra quantos pedidos estão pendentes; tocar abre a lista deles para finalizar.
 - **Clientes:** nome e telefone de quem traz para afiar (separados dos clientes da barbearia).
   Tocar no cliente abre uma janela por cima da lista: dados, novo pedido já preenchido, WhatsApp, editar, excluir
   (os pedidos dele continuam) e a lista dos pedidos.
