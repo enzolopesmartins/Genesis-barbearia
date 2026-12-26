@@ -64,7 +64,7 @@ function topo(atual) {
 export function telaAfiacoes(_usuario, param) {
   const [parte, id, acao] = String(param ?? '').split('/');
   if (parte === 'novo') return telaNovoPedido(id);
-  if (parte === 'clientes') return id ? telaClienteAfiacao(id) : telaClientesAfiacao();
+  if (parte === 'clientes') return telaClientesAfiacao();
   if (parte === 'servicos') return telaServicosAfiacao();
   if (parte === 'relatorios') return telaRelatorios();
   if (parte === 'mensagem') return telaMensagem();
@@ -203,7 +203,7 @@ function imprimirPelaTela(servicos, pedido) {
 
 // ---------- pedidos (histórico) ----------
 
-// Usada na aba Pedidos e na tela do cliente
+// Usada na aba Pedidos e na janela do cliente
 function listaDePedidos(el, pedidos) {
   el.innerHTML = `
     <ul class="historico af-pedidos">${pedidos.slice(0, 200).map((p) => `
@@ -254,7 +254,7 @@ async function telaPedidos() {
 
 // ---------- novo pedido ----------
 
-// clienteId: veio da tela do cliente, já entra escolhido
+// clienteId: veio da janela do cliente, já entra escolhido
 async function telaNovoPedido(clienteId) {
   app.innerHTML = `
     <div class="estreito" id="afiacoes">
@@ -647,7 +647,9 @@ async function telaMensagem() {
 async function salvarCliente(f, id = null) {
   const nome = f.nome.value.trim().toLocaleUpperCase('pt-BR'); // nomes de cliente sempre em maiúsculo
   if (!nome) throw erroTela('Coloque o nome do cliente.');
-  await dados.salvarClienteAfiacao({ id, nome, telefone: formatarTelefone(f.telefone.value) ?? f.telefone.value.trim() });
+  const telefone = formatarTelefone(f.telefone.value) ?? f.telefone.value.trim();
+  await dados.salvarClienteAfiacao({ id, nome, telefone });
+  return { nome, telefone };
 }
 
 async function telaClientesAfiacao() {
@@ -683,10 +685,11 @@ async function telaClientesAfiacao() {
       || (digitos.length >= 3 && String(c.telefone).replace(/\D/g, '').includes(digitos)));
     el.innerHTML = achados.length ? `
       <ul class="lista-clientes">${achados.slice(0, 200).map((c) => `
-        <li><a class="cliente-linha" href="#/painel/afiacoes/clientes/${esc(c.id)}">
+        <li><button type="button" class="cliente-linha" data-abrir="${esc(c.id)}">
           <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</span></span>
-        </a></li>`).join('')}</ul>`
+        </button></li>`).join('')}</ul>`
       : `<p class="vazio">${clientes.length ? 'Nenhum cliente com esse nome.' : 'Nenhum cliente ainda. Quem faz pedido entra aqui sozinho.'}</p>`;
+    el.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => janelaCliente(clientes.find((c) => c.id === b.dataset.abrir), desenhar)));
   };
   busca.addEventListener('input', desenhar);
   desenhar();
@@ -697,83 +700,87 @@ async function telaClientesAfiacao() {
   });
 }
 
-// ---------- um cliente: os dados, o que dá para fazer e os pedidos dele ----------
+// ---------- um cliente: janela por cima da lista, com os dados, o que dá para fazer e os pedidos dele ----------
 
-async function telaClienteAfiacao(id) {
-  app.innerHTML = `
-    <div class="estreito" id="afiacoes">
-      ${pegarAviso()}
-      ${topo('/clientes')}
-      <div id="cliente"><p class="carregando">Carregando…</p></div>
-    </div>`;
-  const el = app.querySelector('#cliente');
-  let c;
-  let pedidos;
-  try {
-    const [clientes, todos] = await Promise.all([dados.listarClientesAfiacao(), dados.listarPedidosAfiacao()]);
-    c = clientes.find((x) => x.id === id);
-    pedidos = todos.filter((p) => p.clienteId === id);
-  } catch (e) {
-    console.error(e);
-    el.innerHTML = '<p class="erro">Não foi possível carregar o cliente.</p>';
-    return;
-  }
-  if (!c) {
-    el.innerHTML = '<p class="vazio">Cliente não encontrado. <a href="#/painel/afiacoes/clientes">Voltar aos clientes</a></p>';
-    return;
-  }
-  const telefone = formatarTelefone(c.telefone);
-  el.innerHTML = `
-    <div class="cartao-form" id="dados-cliente">
-      <h2>${esc(c.nome)}</h2>
-      <p>${c.telefone ? esc(telefoneTexto(c.telefone)) : 'Sem telefone'}</p>
-    </div>
-    <form class="cartao-form" id="form-cliente" hidden>
-      <h2>Editar cliente</h2>
+// Fica dentro da tela: trocar de tela já leva a janela junto. O "voltar" do celular fecha (é um dialog).
+function janelaCliente(c, aoMudar) {
+  const janela = document.createElement('dialog');
+  janela.className = 'af-janela';
+  janela.setAttribute('aria-label', 'Cliente');
+  janela.innerHTML = `
+    <div class="af-janela-corpo">
+      <div class="af-janela-topo">
+        <div><h2></h2><p class="det"></p></div>
+        <button type="button" class="btn-mini" data-fechar aria-label="Fechar">✕</button>
+      </div>
+      <form hidden>
         <label>Nome <input name="nome" required maxlength="60" autocapitalize="characters"></label>
         <label>Telefone <input name="telefone" inputmode="tel" maxlength="20" placeholder="(35) 99999-9999"></label>
         <p class="erro" hidden></p>
-        <div class="acoes"><button type="button" class="btn contorno" id="cancelar">Cancelar</button><button class="btn">Salvar</button></div>
-    </form>
-    <div class="af-acoes" id="acoes-cliente">
-      <a class="btn grande" href="#/painel/afiacoes/novo/${esc(c.id)}">${icone('mais')} Novo pedido</a>
-      ${telefone ? `<a class="btn whats" href="${linkWhats(`${saudacao(c.nome)} `, numeroWhats(telefone))}" target="_blank" rel="noopener">${icone('conversa')} Enviar mensagem</a>` : ''}
-      <button type="button" class="btn contorno" id="editar">Editar dados</button>
-      <button type="button" class="btn perigo" id="excluir">Excluir cliente</button>
-    </div>
-    <h2>Pedidos (${pedidos.length})</h2>
-    <div id="lista"><p class="vazio">Nenhum pedido deste cliente ainda.</p></div>
-    <div class="links"><a href="#/painel/afiacoes/clientes">Voltar aos clientes</a></div>`;
-  if (pedidos.length) listaDePedidos(el.querySelector('#lista'), pedidos);
-
-  const f = el.querySelector('#form-cliente');
+        <div class="acoes"><button type="button" class="btn contorno" data-cancelar>Cancelar</button><button class="btn">Salvar</button></div>
+      </form>
+      <div class="af-acoes">
+        <a class="btn grande" href="#/painel/afiacoes/novo/${esc(c.id)}">${icone('mais')} Novo pedido</a>
+        <a class="btn whats" target="_blank" rel="noopener">${icone('conversa')} Enviar mensagem</a>
+        <button type="button" class="btn contorno" data-editar>Editar</button>
+        <button type="button" class="btn perigo" data-excluir>Excluir</button>
+      </div>
+      <h3>Pedidos</h3>
+      <div class="af-janela-pedidos"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const q = (seletor) => janela.querySelector(seletor);
+  const f = q('form');
+  const mostrarDados = () => {
+    const telefone = formatarTelefone(c.telefone);
+    q('h2').textContent = c.nome;
+    q('.af-janela-topo .det').textContent = telefoneTexto(c.telefone) || 'Sem telefone';
+    q('.whats').hidden = !telefone;
+    if (telefone) q('.whats').href = linkWhats(`${saudacao(c.nome)} `, numeroWhats(telefone));
+  };
   const editando = (sim) => {
     f.nome.value = c.nome;
     f.telefone.value = telefoneTexto(c.telefone);
     f.hidden = !sim;
-    el.querySelector('#dados-cliente').hidden = sim;
-    el.querySelector('#acoes-cliente').hidden = sim;
+    q('.af-acoes').hidden = sim;
   };
-  el.querySelector('#editar').addEventListener('click', () => editando(true));
-  el.querySelector('#cancelar').addEventListener('click', () => editando(false));
+  mostrarDados();
+  q('[data-fechar]').addEventListener('click', () => janela.close());
+  janela.addEventListener('click', (ev) => { if (ev.target === janela) janela.close(); }); // tocou fora
+  janela.addEventListener('close', () => janela.remove());
+  q('[data-editar]').addEventListener('click', () => editando(true));
+  q('[data-cancelar]').addEventListener('click', () => editando(false));
   enviar(f, async () => {
-    await salvarCliente(f, c.id);
-    avisar('Cliente atualizado.');
-    telaClienteAfiacao(c.id);
+    Object.assign(c, await salvarCliente(f, c.id));
+    mostrarDados();
+    editando(false);
+    aoMudar();
   });
-  el.querySelector('#excluir').addEventListener('click', async (ev) => {
+  q('[data-excluir]').addEventListener('click', async (ev) => {
     const botao = ev.currentTarget;
     if (!confirm(`Excluir ${c.nome}? Não dá para desfazer. Os pedidos já feitos continuam.`)) return;
     botao.disabled = true;
     try {
       await dados.excluirClienteAfiacao(c.id);
       avisar('Cliente excluído.');
-      ir('#/painel/afiacoes/clientes');
+      telaClientesAfiacao();
     } catch (e) {
       console.error(e);
       botao.disabled = false;
       alert('Não foi possível excluir. Confira a internet e tente de novo.');
     }
+  });
+  app.querySelector('#afiacoes').append(janela);
+  janela.showModal();
+
+  const lista = q('.af-janela-pedidos');
+  dados.listarPedidosAfiacao().then((todos) => {
+    const pedidos = todos.filter((p) => p.clienteId === c.id);
+    q('h3').textContent = `Pedidos (${pedidos.length})`;
+    if (pedidos.length) listaDePedidos(lista, pedidos);
+    else lista.innerHTML = '<p class="vazio">Nenhum pedido deste cliente ainda.</p>';
+  }).catch((e) => {
+    console.error(e);
+    lista.innerHTML = '<p class="erro">Não foi possível carregar os pedidos.</p>';
   });
 }
 

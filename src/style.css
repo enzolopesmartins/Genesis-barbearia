@@ -1875,13 +1875,36 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .etiqueta.af-finalizado { background: rgba(24, 128, 56, .1); color: var(--ok); }
 .abas-resumo.cinco { display: flex; gap: 2px; }
 .abas-resumo.cinco a { flex: 1 1 auto; padding: 10px 3px; font-size: clamp(.74rem, 3.5vw, .95rem); }
-.af-acoes { display: grid; gap: 8px; margin: 12px 0 20px; }
+/* Janela do cliente, por cima da lista */
+.af-janela {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cartao);
+  color: var(--texto);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 10px 30px rgba(20, 24, 31, .25);
+}
+.af-janela::backdrop { background: rgba(20, 24, 31, .55); }
+body:has(.af-janela[open]) { overflow: hidden; }
+.af-janela-corpo { padding: 16px; }
+.af-janela-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.af-janela-topo h2 { margin: 0; overflow-wrap: anywhere; }
+.af-janela-topo p { margin: 4px 0 0; }
+.af-janela-topo .btn-mini { flex: none; min-width: 44px; min-height: 44px; }
+.af-janela h3 { margin: 0 0 4px; }
+.af-janela form { margin: 12px 0 20px; }
+.af-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 20px; }
 .af-acoes .btn { width: 100%; margin: 0; }
+.af-acoes a.btn { grid-column: 1 / -1; }
 .af-progresso { margin: 14px 0 8px; }
 .af-pular { width: 100%; margin-top: 8px; }
 #envio .btn.grande { width: 100%; }
 #envio .lista-clientes { margin-top: 16px; }
-#afiacoes a.cliente-linha { color: inherit; text-decoration: none; }
+#envio a.cliente-linha { color: inherit; text-decoration: none; }
 /* Celular: data | nome, serviços e situação um embaixo do outro | botão Finalizar */
 .af-pedidos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--borda); }
 .af-pedidos li a { flex: 1; min-width: 0; grid-template-columns: auto 1fr; align-items: start; border-bottom: 0; }
