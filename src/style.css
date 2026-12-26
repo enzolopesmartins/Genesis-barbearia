@@ -1866,7 +1866,9 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .af-qtd { width: 64px; text-align: center; }
 .af-qtd:disabled { opacity: .35; }
 .af-totais { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 4px; }
-.af-totais strong { font-size: 1.4rem !important; }
+.af-totais label { margin: 0; font-size: 1.05rem; font-weight: 400; }
+.af-total-campo { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--destaque); }
+.af-total-campo input { width: 7.5rem; min-height: 44px; margin: 0; padding: 6px 10px; font-size: 1.3rem; font-weight: 700; text-align: right; color: var(--destaque); }
 .af-editar { flex: 1; text-align: left; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .af-lista-servicos li.desativado strong { color: var(--suave); text-decoration: line-through; }
 .etiqueta.af-pendente { background: #fff1cc; color: var(--ouro-escuro); }

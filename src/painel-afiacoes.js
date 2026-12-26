@@ -279,9 +279,9 @@ async function telaNovoPedido() {
           </div>` : ''}
         </li>`).join('')}</ul>
       <div class="total-comanda af-totais">
-        <span>Pix/Cartão</span><strong id="total-cartao">${reais(0)}</strong>
-        <span>Dinheiro</span><strong id="total-dinheiro">${reais(0)}</strong>
-        <span class="det">Data: ${dataBR(diaISO(new Date()))}</span>
+        <label for="total-cartao">Pix/Cartão</label><span class="af-total-campo">R$ <input id="total-cartao" inputmode="decimal" autocomplete="off" value="0,00"></span>
+        <label for="total-dinheiro">Dinheiro</label><span class="af-total-campo">R$ <input id="total-dinheiro" inputmode="decimal" autocomplete="off" value="0,00"></span>
+        <span class="det">Toque no valor para mudar. Data: ${dataBR(diaISO(new Date()))}</span>
       </div>
       <p class="erro" hidden></p>
       <button class="btn grande">${icone('check')} Salvar e imprimir</button>
@@ -324,6 +324,9 @@ async function telaNovoPedido() {
     precoCartao: precoNaHora(s) ? digitado(`[data-preco-cartao="${s.id}"]`) : s.precoCartao,
     precoDinheiro: precoNaHora(s) ? digitado(`[data-preco-dinheiro="${s.id}"]`) : s.precoDinheiro,
   }));
+  // O total vem da soma e pode ser mudado à mão; mexer nos serviços soma de novo
+  const totalCartao = el.querySelector('#total-cartao');
+  const totalDinheiro = el.querySelector('#total-dinheiro');
   const atualizar = () => {
     f.querySelectorAll('[data-servico]').forEach((c) => {
       f.querySelector(`[data-qtd="${c.dataset.servico}"]`).disabled = !c.checked;
@@ -331,9 +334,11 @@ async function telaNovoPedido() {
       if (precos) precos.hidden = !c.checked;
     });
     const t = calcular(marcados().map((i) => ({ ...i, precoCartao: i.precoCartao || 0, precoDinheiro: i.precoDinheiro || 0 })));
-    el.querySelector('#total-cartao').textContent = reais(t.totalCartao);
-    el.querySelector('#total-dinheiro').textContent = reais(t.totalDinheiro);
+    totalCartao.value = campoValor(t.totalCartao);
+    totalDinheiro.value = campoValor(t.totalDinheiro);
   };
+  // Tocou no total: seleciona tudo, para digitar o valor novo por cima
+  for (const campo of [totalCartao, totalDinheiro]) campo.addEventListener('focus', () => campo.select());
   f.querySelectorAll('[data-servico], [data-qtd], [data-preco-cartao], [data-preco-dinheiro]').forEach((c) => c.addEventListener('input', atualizar));
   // Marcou faca/tesoura: o campo do valor vem vazio e já com o cursor, para digitar direto
   f.querySelectorAll('[data-servico]').forEach((c) => c.addEventListener('change', () => {
@@ -348,9 +353,11 @@ async function telaNovoPedido() {
     if (!itens.length) throw erroTela('Marque pelo menos um serviço.');
     const semValor = itens.find((i) => ![i.precoCartao, i.precoDinheiro].every((v) => Number.isFinite(v) && v >= 0));
     if (semValor) throw erroTela(`Coloque o valor de ${semValor.nome}, como 25 ou 25,00.`);
+    const totais = { totalCartao: lerValor(totalCartao.value), totalDinheiro: lerValor(totalDinheiro.value) };
+    if (!Object.values(totais).every(Number.isFinite)) throw erroTela('Confira o total: use números, como 25 ou 25,00.');
     const clienteId = cliente?.id ?? await dados.salvarClienteAfiacao({ nome, telefone });
     const id = await dados.criarPedidoAfiacao({
-      clienteId, clienteNome: nome, clienteTelefone: telefone, data: diaISO(new Date()), itens, ...calcular(itens),
+      clienteId, clienteNome: nome, clienteTelefone: telefone, data: diaISO(new Date()), itens, ...totais,
     });
     ir(`#/painel/afiacoes/pedido/${id}/imprimir`);
   });
