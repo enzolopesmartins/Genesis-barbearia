@@ -48,7 +48,8 @@ Ela troca a folha escrita à mão por uma folha impressa.
   começa vazia. As setas ↑ ↓ definem a ordem na folha, e "Aparece na folha" esconde um serviço
   sem apagar.
 - **Clientes:** nome e telefone de quem traz para afiar (separados dos clientes da barbearia).
-  Tocar no cliente abre a edição e o botão "Excluir cliente"; os pedidos dele continuam.
+  Tocar no cliente abre a tela dele: dados, novo pedido já preenchido, WhatsApp, editar, excluir
+  (os pedidos dele continuam) e a lista dos pedidos.
 - **Folha impressa:** 72 × 100 mm, sempre uma página (com muitos serviços a letra diminui), preto no
   branco, para bobina térmica de 80 mm. Igual à
   folha de papel, com um versículo no topo que muda a cada pedido: dados do cliente, serviços, valores, cuidados com o alicate, símbolo

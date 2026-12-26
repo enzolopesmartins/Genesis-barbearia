@@ -1875,11 +1875,13 @@ body.modo-vitrine .btn-topo { background: var(--cartao); }
 .etiqueta.af-finalizado { background: rgba(24, 128, 56, .1); color: var(--ok); }
 .abas-resumo.cinco { display: flex; gap: 2px; }
 .abas-resumo.cinco a { flex: 1 1 auto; padding: 10px 3px; font-size: clamp(.74rem, 3.5vw, .95rem); }
+.af-acoes { display: grid; gap: 8px; margin: 12px 0 20px; }
+.af-acoes .btn { width: 100%; margin: 0; }
 .af-progresso { margin: 14px 0 8px; }
 .af-pular { width: 100%; margin-top: 8px; }
 #envio .btn.grande { width: 100%; }
 #envio .lista-clientes { margin-top: 16px; }
-#envio a.cliente-linha { color: inherit; text-decoration: none; }
+#afiacoes a.cliente-linha { color: inherit; text-decoration: none; }
 /* Celular: data | nome, serviços e situação um embaixo do outro | botão Finalizar */
 .af-pedidos li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--borda); }
 .af-pedidos li a { flex: 1; min-width: 0; grid-template-columns: auto 1fr; align-items: start; border-bottom: 0; }
