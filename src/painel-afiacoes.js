@@ -58,7 +58,7 @@ function topo(atual) {
   return `
     ${abas('#/painel/afiacoes')}
     <h1 class="titulo-mais">Gênesis Afiações</h1>
-    <nav class="abas-resumo quatro">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}${aba('/relatorios', 'Relatórios')}</nav>`;
+    <nav class="abas-resumo cinco">${aba('', 'Pedidos')}${aba('/clientes', 'Clientes')}${aba('/servicos', 'Serviços')}${aba('/relatorios', 'Relatórios')}${aba('/mensagem', 'Mensagem')}</nav>`;
 }
 
 export function telaAfiacoes(_usuario, param) {
@@ -67,6 +67,7 @@ export function telaAfiacoes(_usuario, param) {
   if (parte === 'clientes') return telaClientesAfiacao();
   if (parte === 'servicos') return telaServicosAfiacao();
   if (parte === 'relatorios') return telaRelatorios();
+  if (parte === 'mensagem') return telaMensagem();
   if (parte === 'pedido') return telaPedido(id, acao === 'imprimir');
   return telaPedidos();
 }
@@ -81,9 +82,13 @@ const PECAS = [
   { chave: 'lamina', singular: 'Sua lâmina já está pronta!', plural: 'Suas lâminas já estão prontas!' },
 ];
 const valorCurto = (n) => reais(n).replace(',00', '');
+// MARIA SOUZA → "Olá, Maria!"
+const saudacao = (cliente) => {
+  const nome = primeiroNome(cliente).toLocaleLowerCase('pt-BR').replace(/^./, (l) => l.toUpperCase());
+  return nome ? `Olá, ${nome}!` : 'Olá!';
+};
 export function mensagemPronto(pedido) {
   const pecas = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
-  const nome = primeiroNome(pedido.clienteNome).toLocaleLowerCase('pt-BR').replace(/^./, (l) => l.toUpperCase()); // MARIA → Maria
   const pecaDe = (i) => PECAS.find((p) => semAcento(i.nome).includes(p.chave));
   const tipos = new Set(pedido.itens.map((i) => pecaDe(i)?.chave));
   const peca = tipos.size === 1 ? pecaDe(pedido.itens[0]) : null; // tudo da mesma peça (ex.: dois tipos de alicate)
@@ -91,7 +96,7 @@ export function mensagemPronto(pedido) {
   const titulo = !peca ? (varios ? 'Seus serviços já estão prontos!' : 'Seu pedido já está pronto!')
     : pecas > 1 ? peca.plural : peca.singular;
   const lista = varios ? `\n\n${pedido.itens.map((i) => `• ${i.quantidade}× ${i.nome}`).join('\n')}` : '';
-  return `${nome ? `Olá, ${nome}! ` : 'Olá! '}${titulo} ✨${lista}
+  return `${saudacao(pedido.clienteNome)} ${titulo} ✨${lista}
 
 O valor do serviço é ${valorCurto(pedido.totalCartao)}.
 
@@ -536,6 +541,95 @@ async function telaRelatorios() {
     mesRelatorio = b.dataset.irMes;
     telaRelatorios();
   }));
+}
+
+// ---------- mensagem para todos os clientes ----------
+
+// O WhatsApp não deixa o site disparar sozinho: cada toque abre a conversa pronta e passa para o próximo.
+// O texto e quem já foi ficam guardados no aparelho, porque o celular pode recarregar a página na volta do WhatsApp.
+const GUARDADO = 'afiacoes-mensagem';
+
+// Um por número (o mesmo telefone pode estar em dois cadastros); sem DDD + número não dá para mandar
+export function quemRecebe(clientes) {
+  const porNumero = new Map();
+  for (const c of clientes) {
+    const telefone = formatarTelefone(c.telefone);
+    if (telefone && !porNumero.has(telefone)) porNumero.set(telefone, c);
+  }
+  return [...porNumero.values()];
+}
+
+async function telaMensagem() {
+  app.innerHTML = `
+    <div class="estreito" id="afiacoes">
+      ${topo('/mensagem')}
+      <div id="mensagem"><p class="carregando">Carregando…</p></div>
+    </div>`;
+  const el = app.querySelector('#mensagem');
+  let clientes;
+  try {
+    clientes = await dados.listarClientesAfiacao();
+  } catch (e) {
+    console.error(e);
+    el.innerHTML = '<p class="erro">Não foi possível carregar os clientes.</p>';
+    return;
+  }
+  const lista = quemRecebe(clientes);
+  if (!lista.length) {
+    el.innerHTML = '<p class="vazio">Nenhum cliente com telefone cadastrado.</p>';
+    return;
+  }
+  const semTelefone = clientes.filter((c) => !formatarTelefone(c.telefone)).length;
+  const { texto = '', feitos = {} } = JSON.parse(localStorage.getItem(GUARDADO) ?? '{}');
+  el.innerHTML = `
+    <div class="cartao-form">
+      <label>Mensagem para todos os clientes <textarea id="texto" rows="6" maxlength="1000" placeholder="Escreva aqui a mensagem"></textarea></label>
+      <p class="det">O “Olá, Maria!” com o nome de cada cliente entra sozinho no começo.</p>
+      <p class="erro" id="falta" hidden>Escreva a mensagem primeiro.</p>
+    </div>
+    <div id="envio"></div>`;
+  const campo = el.querySelector('#texto');
+  const envio = el.querySelector('#envio');
+  campo.value = texto;
+  const guardar = () => localStorage.setItem(GUARDADO, JSON.stringify({ texto: campo.value, feitos }));
+  campo.addEventListener('input', () => { el.querySelector('#falta').hidden = true; guardar(); });
+
+  const marcar = (id, como) => { feitos[id] = como; guardar(); setTimeout(desenhar); };
+  function desenhar() {
+    const faltam = lista.filter((c) => !feitos[c.id]);
+    const proximo = faltam[0];
+    envio.innerHTML = `
+      <p class="af-progresso"><strong>${lista.length - faltam.length} de ${lista.length}</strong> clientes${semTelefone ? ` · ${semTelefone} sem telefone certo` : ''}</p>
+      ${proximo ? `
+        <a class="btn grande whats" data-enviar="${esc(proximo.id)}" href="#" target="_blank" rel="noopener">${icone('conversa')} Enviar para ${esc(primeiroNome(proximo.nome))}</a>
+        <button type="button" class="btn contorno af-pular" data-pular="${esc(proximo.id)}">Pular este cliente</button>`
+    : '<p class="sucesso">Pronto! Você passou por todos os clientes.</p>'}
+      ${faltam.length < lista.length ? '<button type="button" class="btn contorno af-pular" id="recomecar">Começar de novo</button>' : ''}
+      <ul class="lista-clientes">${lista.map((c) => `
+        <li><a class="cliente-linha" data-enviar="${esc(c.id)}" href="#" target="_blank" rel="noopener">
+          <span class="cliente-info"><strong>${esc(c.nome)}</strong><span class="det">${esc(telefoneTexto(c.telefone))}</span></span>
+          ${feitos[c.id] ? `<span class="etiqueta ${feitos[c.id] === 'aberto' ? 'af-finalizado' : 'af-pendente'}">${feitos[c.id] === 'aberto' ? 'Aberta' : 'Pulado'}</span>` : ''}
+        </a></li>`).join('')}</ul>`;
+    envio.querySelectorAll('[data-enviar]').forEach((a) => a.addEventListener('click', (ev) => {
+      if (!campo.value.trim()) {
+        ev.preventDefault();
+        el.querySelector('#falta').hidden = false;
+        campo.focus();
+        return;
+      }
+      const c = lista.find((x) => x.id === a.dataset.enviar);
+      a.href = linkWhats(`${saudacao(c.nome)} ${campo.value.trim()}`, numeroWhats(formatarTelefone(c.telefone)));
+      marcar(c.id, 'aberto');
+    }));
+    envio.querySelector('[data-pular]')?.addEventListener('click', (ev) => marcar(ev.currentTarget.dataset.pular, 'pulado'));
+    envio.querySelector('#recomecar')?.addEventListener('click', () => {
+      if (!confirm('Começar de novo? Todos os clientes voltam para a fila. O texto continua.')) return;
+      for (const id of Object.keys(feitos)) delete feitos[id];
+      guardar();
+      desenhar();
+    });
+  }
+  desenhar();
 }
 
 // ---------- clientes ----------
