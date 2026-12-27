@@ -242,7 +242,7 @@ function janelaPendentes(pedidos, aoMudar) {
     <div class="af-janela-corpo">
       <div class="af-janela-topo">
         <h2>Pedidos pendentes</h2>
-        <button type="button" class="btn-mini" data-fechar aria-label="Fechar">✕</button>
+        <button type="button" class="btn-mini" data-fechar aria-label="Fechar">${icone('fechar')}</button>
       </div>
       <div class="af-janela-pedidos"></div>
     </div>`);
@@ -261,7 +261,7 @@ async function telaPedidos() {
       ${pegarAviso()}
       ${topo('', `<button type="button" class="af-sino" id="sino" hidden>${icone('sino')}<span class="af-sino-n"></span></button>`)}
       <a class="btn grande" href="#/painel/afiacoes/novo">${icone('mais')} Novo pedido</a>
-      <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar pedido"></div>
+      <div class="busca">${icone('lupa')}<input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar pedido"></div>
       <div id="lista"><p class="carregando">Carregando…</p></div>
     </div>`;
   const el = app.querySelector('#lista');
@@ -705,7 +705,7 @@ async function telaClientesAfiacao() {
         <p class="erro" hidden></p>
         <button class="btn">Salvar</button>
       </form>
-      <div class="busca"><input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente"></div>
+      <div class="busca">${icone('lupa')}<input id="busca" type="search" placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente"></div>
       <div id="lista"><p class="carregando">Carregando…</p></div>
     </div>`;
   const f = app.querySelector('#form-cliente');
@@ -748,7 +748,7 @@ function janelaCliente(c, aoMudar) {
     <div class="af-janela-corpo">
       <div class="af-janela-topo">
         <div><h2></h2><p class="det"></p></div>
-        <button type="button" class="btn-mini" data-fechar aria-label="Fechar">✕</button>
+        <button type="button" class="btn-mini" data-fechar aria-label="Fechar">${icone('fechar')}</button>
       </div>
       <form hidden>
         <label>Nome <input name="nome" required maxlength="60" autocapitalize="characters"></label>

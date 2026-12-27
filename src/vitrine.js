@@ -18,7 +18,7 @@ export async function telaVitrine(usuario) {
       ${FOTOS.capa ? `<div class="hero-foto"><img src="${encodeURI(FOTOS.capa)}" alt="Barbeiro da ${esc(BARBEARIA.nome)} fazendo a barba de um cliente" fetchpriority="high"></div>` : ''}
       <div class="hero-conteudo">
         ${FOTOS.logo ? `<img class="hero-logo" src="${encodeURI(FOTOS.logo)}" alt="Logo da ${esc(BARBEARIA.nome)}" width="160" height="160" onerror="this.remove()">` : ''}
-        <p class="kicker">${icone('tesoura')} ${[BARBEARIA.desde && `Desde ${BARBEARIA.desde}`, BARBEARIA.cidade && esc(BARBEARIA.cidade)].filter(Boolean).join(' · ') || 'Agendamento online'}</p>
+        <p class="kicker">${icone('tesoura')} ${[BARBEARIA.desde && `Desde ${BARBEARIA.desde}`, BARBEARIA.cidade && esc(BARBEARIA.cidade)].filter(Boolean).join(' em ') || 'Agendamento online'}</p>
         <h1 class="hero-titulo">${esc(nome1)}${resto.length ? `<span>${esc(resto.join(' '))}</span>` : ''}</h1>
         <p class="hero-slogan">${esc(BARBEARIA.slogan)}</p>
         <div class="hero-botoes">
@@ -34,7 +34,6 @@ export async function telaVitrine(usuario) {
 
     <section class="secao" id="servicos">
       <div class="secao-cabeca">
-        <p class="kicker">Serviços</p>
         <h2 class="secao-titulo">Escolha o seu serviço</h2>
       </div>
       <div class="grade-servicos" id="lista-servicos"><p class="carregando">Carregando…</p></div>
@@ -42,7 +41,6 @@ export async function telaVitrine(usuario) {
 
     <section class="secao alt">
       <div class="secao-cabeca">
-        <p class="kicker">Como funciona</p>
         <h2 class="secao-titulo">Agendar leva menos de 1 minuto</h2>
       </div>
       <ol class="passos">
@@ -56,7 +54,6 @@ export async function telaVitrine(usuario) {
     ${FOTOS.galeria.length ? `
       <section class="secao">
         <div class="secao-cabeca">
-          <p class="kicker">Galeria</p>
           <h2 class="secao-titulo">Nosso trabalho</h2>
         </div>
         <div class="galeria">
@@ -67,7 +64,6 @@ export async function telaVitrine(usuario) {
     ${BARBEARIA.sobre ? `
       <section class="secao alt">
         <div class="secao-cabeca">
-          <p class="kicker">Sobre</p>
           <h2 class="secao-titulo">A ${esc(BARBEARIA.nome)}</h2>
         </div>
         <p class="sobre">${esc(BARBEARIA.sobre)}</p>
@@ -75,7 +71,6 @@ export async function telaVitrine(usuario) {
 
     <section class="secao" id="contato">
       <div class="secao-cabeca">
-        <p class="kicker">Visite a gente</p>
         <h2 class="secao-titulo">Horário e endereço</h2>
       </div>
       <div class="contato-grade">

@@ -1,0 +1,202 @@
+/* Visual da vitrine, da área do cliente e do painel. Vem depois do style.css e vale só nesses três
+   modos: a tela de entrar (body sem modo) e a folha impressa ficam como estão.
+   Marca: azul-marinho e dourado da logo. O dourado mostra onde a pessoa está e o botão principal da vitrine. */
+body:where(.modo-painel, .modo-cliente, .modo-vitrine) {
+  --fundo: #f1f4f7;
+  --fundo-2: #e6ebf0;
+  --cartao-2: #edf1f5;
+  --texto: #14202e;
+  --suave: #566273;
+  --borda: #dae0e7;
+  --borda-forte: #bcc6d1;
+  --sombra: none;
+  --raio: 10px;
+  --letreiro: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+
+  & ::selection { background: var(--ouro); color: #17120a; }
+  & :is(a, button, summary, label) { touch-action: manipulation; }
+  & :is(a, button, summary, input, select, textarea):focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+
+  /* ---------- botões e campos: mesma altura, mesmo canto ---------- */
+  & .btn { min-height: 48px; font-weight: 600; font-size: 1.06rem; }
+  & .btn.grande { min-height: 54px; font-size: 1.14rem; }
+  & .btn:active { transform: translateY(1px); }
+  & .btn:is(.contorno, .secundario, .perigo) { background: var(--cartao); }
+  & .btn.whats { background: #14804a; }
+  & .btn.whats:hover { background: #0f6b3d; }
+  & .btn.perigo:hover { background: #fdf0ef; }
+  & .btn-mini { background: var(--cartao); font-size: 1rem; }
+  & .btn-mini:hover { background: var(--cartao-2); }
+  & .btn-mini:is(.ativo, .ativo:hover) { background: var(--destaque); }
+  & :is(input, select, textarea) { font-size: 1.06rem; }
+  & input:not([type=checkbox], [type=radio], [type=color]), & select { min-height: 48px; }
+  & label { font-size: 1rem; }
+  & input::placeholder, & textarea::placeholder { color: #667282; }
+  & .busca input { background: var(--cartao); border-color: var(--borda-forte); border-radius: var(--raio); }
+
+  /* ---------- superfícies: linha OU sombra, nunca as duas ---------- */
+  & :is(.cartao-form, .total-comanda, .gaveta, .dobra, .passos, .cartao-info) { border-radius: 14px; }
+  & .cartao-form { padding: 16px; }
+  & .gaveta { border-color: var(--borda); background: var(--cartao); }
+  & .numeros div { text-align: left; padding: 10px 12px; border-radius: 14px; }
+
+  /* Listas: um quadro só com linhas, em vez de linhas soltas no fundo */
+  & main :is(.historico, .lista-clientes):not(.cartao-form *, dialog *, .te-lista *) {
+    padding: 0 12px;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background: var(--cartao);
+  }
+  & :is(.historico, .lista-clientes) li { border-color: var(--borda); }
+  & :is(.historico, .lista-clientes) li:last-child,
+  & :is(.historico, .lista-clientes) li:last-child > a { border-bottom: 0; }
+
+  /* ---------- abas de dentro: o fio dourado marca onde está ---------- */
+  & .abas-resumo {
+    gap: 0;
+    padding: 0;
+    margin: 0 0 16px;
+    border: 0;
+    border-bottom: 1px solid var(--borda-forte);
+    border-radius: 0;
+    background: none;
+  }
+  & .abas-resumo:is(.cinco, *) :is(a, button) {
+    display: grid;
+    place-items: center;
+    min-height: 46px;
+    padding: 6px 2px;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--suave);
+    font: 600 1.16rem/1 var(--letreiro);
+  }
+  & .abas-resumo :is(a, button).atual { border-bottom-color: var(--ouro); background: none; color: var(--texto); }
+
+  /* ---------- barra de baixo ---------- */
+  & .abas { background: var(--cartao); box-shadow: none; border-color: var(--borda-forte); backdrop-filter: none; }
+  & .abas a { position: relative; font-size: .84rem; }
+  & .abas a.atual { color: var(--destaque); font-weight: 700; }
+  & .abas a.atual:not(.abas-marcar)::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    width: 40px;
+    height: 4px;
+    background: var(--ouro);
+  }
+  & .abas .abas-marcar.atual span { color: var(--destaque); }
+  & .botao-mais { background: var(--ouro); color: #17120a; box-shadow: 0 4px 12px rgba(20, 32, 46, .28); }
+
+  /* ---------- números sempre alinhados ---------- */
+  & :is(.numeros, .gaveta, .total-comanda, .historico, .linha-simples, .itens-comanda, .horas, .tabela-precos, .horarios, .linha-tempo) { font-variant-numeric: tabular-nums; }
+  & .item-agenda .horario small { font-family: inherit; }
+
+  /* Forma de pagamento nas listas: cores que dão para ler no branco */
+  & .forma-tag { font-size: .8rem; font-weight: 600; border-color: currentColor; }
+  & .forma-tag[data-forma="pix"] { color: #0b7362; }
+  & .forma-tag[data-forma="dinheiro"] { color: #2c741d; }
+  & .forma-tag[data-forma="debito"] { color: #1a58ab; }
+  & .forma-tag[data-forma="credito"] { color: #74399f; }
+  & .etiqueta { font-size: .84rem; font-weight: 600; letter-spacing: 0; }
+  & .etiqueta.af-pendente { background: #ffedbd; color: #6f4e00; }
+
+  /* Agenda: a cor do bloco já diz a situação, sem a tarja do lado */
+  & .lt-bloco { border: 1px solid rgba(30, 127, 208, .5); border-radius: 8px; }
+  & .lt-fechado { background: var(--fundo-2); }
+  & .item-agenda { border-left-width: 1px; }
+
+  /* ---------- janelas por cima ---------- */
+  & .menu-horario { border-radius: 14px; }
+  & .af-janela { transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+  @starting-style { & .af-janela[open] { transform: translateY(16px); opacity: 0; } }
+  & .af-janela [data-fechar] .icone { width: 22px; height: 22px; }
+
+  /* ---------- menu Mais: uma lista, ícones na cor da marca ---------- */
+  & .menu-mais { gap: 0; padding: 0; border: 1px solid var(--borda); border-radius: 14px; background: var(--cartao); overflow: hidden; }
+  & .menu-mais a { min-height: 64px; border-radius: 0; background: none; }
+  & .menu-mais li + li a { border-top: 1px solid var(--borda); }
+  & .menu-mais a:hover { background: var(--cartao-2); }
+  & .menu-mais strong { font-size: 1.1rem; }
+  & .menu-mais .det { font-size: .94rem; }
+  & .menu-mais .mm-icone { border-radius: 10px; background: var(--destaque-fundo); }
+  & .menu-mais .mm-icone .icone { color: var(--destaque); }
+  & .mais-banner { height: 132px; margin-bottom: 16px; background: var(--destaque); }
+  & .mais-banner img { width: 104px; height: 104px; margin: 0; box-shadow: 0 0 0 3px var(--ouro); }
+
+  @media (prefers-reduced-motion: reduce) {
+    & *, & ::before, & ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+}
+
+/* Títulos de letreiro. O :not deixa de fora a folha impressa, que tem a letra dela. */
+body.modo-painel, body.modo-cliente, body.modo-vitrine { --titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+body:is(.modo-painel, .modo-cliente) h1 { font-size: 1.9rem; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+body:is(.modo-painel, .modo-cliente) h2:not(.folha h2) { font-size: 1.36rem; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+body.modo-painel h3 { font-size: 1.2rem; }
+/* O nome no topo é a marca: mesma letra da tela de entrar */
+body:is(.modo-painel, .modo-cliente, .modo-vitrine) .marca { font-family: 'Oswald', 'Arial Narrow', sans-serif; }
+body:is(.modo-painel, .modo-cliente) .agenda-mes { font-size: 1.4rem !important; font-weight: 600 !important; }
+
+/* Marcar e vender: título simples e o campo como um cartão que se toca */
+body #marcar h2, body #venda h2 {
+  margin: 20px 0 8px;
+  padding: 0;
+  background: none;
+  color: var(--texto);
+  text-transform: none;
+  letter-spacing: 0;
+}
+body #marcar .campo-escolha, body #venda .campo-escolha {
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 14px;
+}
+body #marcar .btn.grande, body #venda .btn.grande { border-radius: var(--raio); }
+
+/* ---------- vitrine ---------- */
+body.modo-vitrine .hero .kicker { font-size: 1.06rem; letter-spacing: 0; text-transform: none; }
+body.modo-vitrine .secao-cabeca { max-width: 640px; margin-bottom: 20px; text-align: left; }
+body.modo-vitrine .secao-titulo, body.modo-vitrine .cta-final h2 {
+  font-size: clamp(2.2rem, 9vw, 3.2rem);
+  line-height: 1;
+  text-transform: none;
+  text-wrap: balance;
+}
+body.modo-vitrine .tp-nome { font-size: 1.5rem; text-transform: none; letter-spacing: 0; }
+body.modo-vitrine .tp-dur { font-size: 1rem; }
+body.modo-vitrine .secao.alt { border: 0; }
+body.modo-vitrine .passos { display: block; max-width: 640px; border: 1px solid var(--borda); background: var(--cartao); }
+body.modo-vitrine .passos li { border: 0; border-radius: 0; background: none; }
+body.modo-vitrine .passos li + li { border-top: 1px solid var(--borda); }
+body.modo-vitrine .passos p { font-size: 1.04rem; }
+body.modo-vitrine .nota-centro { max-width: 640px; text-align: left; }
+body.modo-vitrine .contato-grade { max-width: 1080px; }
+body.modo-vitrine .cartao-info h3 { font-size: 1.36rem; text-transform: none; letter-spacing: 0; }
+body.modo-vitrine .cta-final { border: 0; background: var(--destaque); color: #fff; }
+body.modo-vitrine .cta-final p { color: #d3deea; }
+body.modo-vitrine :is(.cta-final, .barra-fixa) .btn:not(.contorno) { background: var(--ouro); color: #17120a; }
+body.modo-vitrine :is(.cta-final, .barra-fixa) .btn:not(.contorno):hover { background: #ffc94d; }
+body.modo-vitrine .barra-fixa { border-color: var(--borda-forte); background: var(--cartao); backdrop-filter: none; }
+
+/* ---------- acertos de celular ---------- */
+/* A semana da agenda saía 8 px da tela e a página inteira balançava para o lado */
+body.modo-painel .fileira-dias.semana { margin: 0; }
+body #marcar h2, body #venda h2 { font-size: 1.24rem; font-weight: 600; }
+/* O nome vai em maiúsculas; a dica do campo, não */
+body #afiacoes input::placeholder { text-transform: none; }
+/* "Desde 2016" embaixo da foto, e não em cima dela, para dar para ler */
+@media (max-width: 759px) { body.modo-vitrine .hero.com-foto .hero-conteudo { margin-top: 6px; } }
+/* "Cancelar" na mesma linha de "Faltou" e "Remarcar" */
+body.modo-painel #abrir-cancelar { margin-top: 0; }
+body.modo-painel .seta-semana { min-width: 44px; min-height: 44px; }
+body.modo-painel .avatar { color: var(--texto); }

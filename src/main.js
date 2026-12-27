@@ -1,6 +1,7 @@
 // Rotas do site. Visitante vê a página inicial (vitrine); depois do login, quem está
 // em "donos" vai para o painel e os demais para a área do cliente (seção 9 do guia).
 import './style.css';
+import './visual.css';
 import { BARBEARIA, FOTOS } from './config.js';
 import { textoHorarios } from './agenda.js';
 import { esc, linkWhats, limparTela, guardarDestino, pegarDestino, icone } from './ui.js';
