@@ -145,7 +145,7 @@ export function htmlDaFolha(servicos, pedido) {
         <img class="fl-logo" src="${AFIACOES.logo}" alt="" onerror="this.remove()">
       </div>
       <div class="fl-rodape">
-        <strong>${icone('conversa')} ${esc(AFIACOES.whatsapp)}</strong>
+        <strong>${icone('whatsapp')} ${esc(AFIACOES.whatsapp)}</strong>
         <span>${icone('local')}<span>${AFIACOES.endereco.map(esc).join('<br>')}</span></span>
       </div>
     </div>`;
